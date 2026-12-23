@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+*.sqlite3
+media/
+staticfiles/
+venv/
+.venv/
+backups/
+trackwise-export-*.zip
+*.dump
+.DS_Store

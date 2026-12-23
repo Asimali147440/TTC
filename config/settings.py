@@ -70,9 +70,21 @@ if RENDER_EXTERNAL_HOSTNAME:
     if origin not in CSRF_TRUSTED_ORIGINS:
         CSRF_TRUSTED_ORIGINS.append(origin)
 
-# Number of reverse proxies in front of the app (Render = 1). Used to read the
+# Vercel sets these on every deployment: the unique deployment URL, the branch URL
+# and the production domain. Trust all of them so production and previews both work.
+ON_VERCEL = bool(os.getenv("VERCEL"))
+VERCEL_PRODUCTION_HOSTNAME = os.getenv("VERCEL_PROJECT_PRODUCTION_URL", "")
+for _vercel_host in (os.getenv("VERCEL_URL"), os.getenv("VERCEL_BRANCH_URL"), VERCEL_PRODUCTION_HOSTNAME):
+    if not _vercel_host:
+        continue
+    if _vercel_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_vercel_host)
+    if f"https://{_vercel_host}" not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(f"https://{_vercel_host}")
+
+# Number of reverse proxies in front of the app (Render = 1, Vercel = 1). Used to read the
 # real client IP from X-Forwarded-For for audit logs and login lockout.
-TRUSTED_PROXY_COUNT = env_int("TRUSTED_PROXY_COUNT", 0)
+TRUSTED_PROXY_COUNT = env_int("TRUSTED_PROXY_COUNT", 1 if ON_VERCEL else 0)
 
 # ---------------------------------------------------------------------------
 # Applications
@@ -148,8 +160,9 @@ TEMPLATES = [
     },
 ]
 
+# Vercel prefers ASGI_APPLICATION when it is set; this app is synchronous, so it runs on WSGI
+# (config/asgi.py is still available to ASGI servers that import it directly).
 WSGI_APPLICATION = "config.wsgi.application"
-ASGI_APPLICATION = "config.asgi.application"
 
 # ---------------------------------------------------------------------------
 # Database: DATABASE_URL (PostgreSQL) or USE_SQLITE=True for a local install
@@ -359,6 +372,8 @@ INVOICE_PAYMENT_TERMS_DAYS = env_int("INVOICE_PAYMENT_TERMS_DAYS", 15)
 SITE_URL = os.getenv("SITE_URL", "").rstrip("/")
 if not SITE_URL and RENDER_EXTERNAL_HOSTNAME:
     SITE_URL = f"https://{RENDER_EXTERNAL_HOSTNAME}"
+if not SITE_URL and VERCEL_PRODUCTION_HOSTNAME:
+    SITE_URL = f"https://{VERCEL_PRODUCTION_HOSTNAME}"
 if SITE_URL:
     # One setting is enough for a custom domain: trust its host and origin too.
     from urllib.parse import urlsplit
