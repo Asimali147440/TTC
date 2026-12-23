@@ -96,6 +96,27 @@ The `scheduler` container runs the daily jobs at 07:00 UAE time. No other cron e
 
 ---
 
+## Option C – Vercel
+
+`vercel.json` and `.python-version` are already in the repo. Vercel detects Django from
+`manage.py`, installs `requirements.txt`, runs `collectstatic` (served from Vercel's CDN), and
+runs the app through `config/wsgi.py` as a serverless function.
+
+1. In the Vercel project settings, set **Framework Preset** to *Django* (or leave it as *Other*;
+   `vercel.json` sets it) and leave the Build and Output commands empty.
+2. Add the same environment variables as `.env.example` for Production **and** Preview:
+   `SECRET_KEY`, `DEBUG=False`, `USE_SQLITE=False`, and `DATABASE_URL` set to the Supabase
+   **transaction pooler** connection string (`postgresql://...:6543/postgres`). Vercel's
+   `*.vercel.app` domains are trusted automatically. Add a custom domain to `ALLOWED_HOSTS`
+   and `SITE_URL`.
+3. Vercel does not run migrations. After a release that changes the database, run
+   `python manage.py migrate` once from your computer with the production `DATABASE_URL`.
+4. The function filesystem is temporary. Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` so uploads
+   go to Supabase Storage, and schedule the daily jobs (section 8) with an external cron
+   (for example GitHub Actions or Supabase cron).
+
+---
+
 ## Steps for both options
 
 ### 5. Email (invitations, password resets, daily reminders)
