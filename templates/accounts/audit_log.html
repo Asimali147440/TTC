@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 class="fw-bold mb-1">Audit log</h4>
+    <p class="text-muted small mb-0">Append-only and hash-chained. Run <code>python manage.py verify_audit_log</code> to prove nothing has been altered.</p>
+  </div>
+  <a href="?security=1" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-shield-halved me-1"></i> Security events only</a>
+</div>
+<form method="get" class="card border-0 shadow-sm rounded-4 p-3 mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small">Action</label>
+      <select name="action" class="form-select form-select-sm" data-autosubmit>
+        <option value="">All actions</option>
+        {% for value, label in actions %}<option value="{{ value }}" {% if filters.action == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2"><label class="form-label small">User</label><input name="user" value="{{ filters.user }}" class="form-control form-control-sm"></div>
+    <div class="col-md-3"><label class="form-label small">Text</label><input name="q" value="{{ filters.q }}" class="form-control form-control-sm"></div>
+    <div class="col-md-2"><label class="form-label small">From</label><input type="date" name="from" value="{{ filters.from }}" class="form-control form-control-sm"></div>
+    <div class="col-md-2"><label class="form-label small">To</label><input type="date" name="to" value="{{ filters.to }}" class="form-control form-control-sm"></div>
+  </div>
+  <div class="mt-2"><button class="btn btn-sm btn-primary">Filter</button> <a href="{% url 'accounts:audit_logs' %}" class="btn btn-sm btn-link">Clear</a></div>
+</form>
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <thead class="table-light"><tr><th>When (GST)</th><th>User</th><th>Action</th><th>Record</th><th>Details</th><th>IP address</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+          <tr>
+            <td class="text-nowrap">{{ log.created_at|date:"d M Y H:i:s" }}</td>
+            <td class="font-monospace">{{ log.username|default:"—" }}</td>
+            <td><span class="badge {% if log.action in security_actions %}bg-danger{% else %}bg-light text-dark border{% endif %}">{{ log.get_action_display }}</span></td>
+            <td>{{ log.resource_type }}{% if log.resource_id %} #{{ log.resource_id }}{% endif %}</td>
+            <td>{{ log.description|truncatechars:160 }}</td>
+            <td class="font-monospace">{{ log.ip_address|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No entries match.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'includes/_pagination.html' with extra_query=filter_query %}
+{% endblock %}

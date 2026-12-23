@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Record Corporate Tax Computation{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+        <div>
+          <h5 class="mb-0 fw-bold text-dark">
+            <i class="fa-solid fa-scale-balanced text-primary me-2"></i>
+            {% if object %}Edit Corporate Tax Computation ({{ object.client.legal_name }}){% else %}Record New UAE Corporate Tax Computation{% endif %}
+          </h5>
+          <small class="text-muted">Federal Decree-Law No. 47 of 2022 on the Taxation of Corporations and Businesses</small>
+        </div>
+        <a href="{% url 'corporatetax:dashboard' %}" class="btn btn-sm btn-outline-secondary">
+          <i class="fa-solid fa-arrow-left me-1"></i> Back to CT Dashboard
+        </a>
+      </div>
+
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.errors %}
+            <div class="alert alert-danger py-2 small mb-4">
+              <strong>Please correct the following:</strong>
+              <ul class="mb-0 mt-1">
+                {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+                {% for field in form %}{% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-12"><h6 class="fw-bold text-primary border-bottom pb-2 mb-2">1. Client & Tax Period</h6></div>
+
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Tax Client *</label>
+              {{ form.client }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Financial Year Label *</label>
+              {{ form.financial_year_label }}
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Period Start Date *</label>
+              {{ form.period_start }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Period End Date *</label>
+              {{ form.period_end }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Due Date</label>
+              {{ form.statutory_due_date }}
+              <div class="form-text small text-muted">Leave empty: 9 months after the period end.</div>
+            </div>
+
+            <div class="col-12 mt-4"><h6 class="fw-bold text-primary border-bottom pb-2 mb-2">2. P&L Accounting Profit & Statutory Adjustments</h6></div>
+
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Total Revenue for the Period (AED)</label>
+              {{ form.total_revenue_aed }}
+              <div class="form-text small text-muted">Needed for the Small Business Relief and Free Zone tests.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Tax Losses Brought Forward (AED)</label>
+              {{ form.tax_losses_brought_forward_aed }}
+              <div class="form-text small text-muted">Used automatically, up to 75% of this period's taxable income.</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Accounting Net Profit / Loss (AED) *</label>
+              {{ form.accounting_net_profit_aed }}
+              <div class="form-text small text-muted">Per Audited Financials.</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Exempt Income Deductions (AED)</label>
+              {{ form.exempt_income_aed }}
+              <div class="form-text small text-muted">Dividends, Participation Exemption.</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Non-Deductible Add-backs (AED)</label>
+              {{ form.non_deductible_expenses_aed }}
+              <div class="form-text small text-muted">50% entertainment expenses, fines.</div>
+            </div>
+
+            <div class="col-12 mt-4"><h6 class="fw-bold text-primary border-bottom pb-2 mb-2">3. UAE Corporate Tax Reliefs & Exemptions</h6></div>
+
+            <div class="col-md-6">
+              <div class="form-check p-3 bg-light rounded-3 border">
+                {{ form.sbr_relief_elected }}
+                <label class="form-check-label fw-bold small text-dark ms-2" for="{{ form.sbr_relief_elected.id_for_label }}">
+                  Elect Small Business Relief (SBR)
+                </label>
+                <div class="small text-muted ps-4">Revenue of AED 3 million or less in this and every earlier period; tax periods ending on or before 31 Dec 2029. Not available to a Qualifying Free Zone Person.</div>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <div class="form-check p-3 bg-light rounded-3 border">
+                {{ form.qualifying_free_zone_person }}
+                <label class="form-check-label fw-bold small text-dark ms-2" for="{{ form.qualifying_free_zone_person.id_for_label }}">
+                  Qualifying Free Zone Person (QFZP)
+                </label>
+                <div class="small text-muted ps-4">0% on qualifying income; 9% on non-qualifying income (no AED 375,000 band).</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">QFZP: Non-qualifying Revenue (AED)</label>
+              {{ form.qfzp_non_qualifying_revenue_aed }}
+              <div class="form-text small text-muted">De minimis test: must not exceed the lower of 5% of revenue or AED 5 million.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">QFZP: Non-qualifying Taxable Income (AED)</label>
+              {{ form.qfzp_non_qualifying_income_aed }}
+              <div class="form-text small text-muted">Taxed at 9%.</div>
+            </div>
+
+            <div class="col-12 mt-4"><h6 class="fw-bold text-primary border-bottom pb-2 mb-2">4. FTA Filing Status & Reference</h6></div>
+
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Filing Status</label>
+              {{ form.status }}
+              {% if not access.approve_returns %}<div class="form-text small text-muted">A Tax Partner approves and files.</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">FTA Acknowledgement Number</label>
+              {{ form.fta_ack_number }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Prepared By</label>
+              <input type="text" class="form-control bg-light" readonly value="{% firstof form.instance.prepared_by.get_full_name form.instance.prepared_by.username user.get_full_name user.username %}">
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold text-secondary">Auditor Notes & Tax Working Paper References</label>
+              {{ form.notes }}
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center">
+            <a href="{% if object %}{% url 'corporatetax:detail' object.pk %}{% else %}{% url 'corporatetax:dashboard' %}{% endif %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4 fw-semibold shadow-sm">
+              <i class="fa-solid fa-check me-1"></i> Calculate & Save CT Computation
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

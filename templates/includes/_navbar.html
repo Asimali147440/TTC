@@ -1,0 +1,51 @@
+<header class="top-navbar d-flex align-items-center justify-content-between no-print">
+  <div class="d-flex align-items-center gap-3">
+    <button class="btn btn-outline-secondary d-md-none" id="sidebarToggle" type="button" aria-label="Menu">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+    <div class="d-none d-md-block">
+      <h6 class="mb-0 fw-bold text-dark">{{ FIRM_DISPLAY_NAME }}</h6>
+      <small class="text-muted">
+        {% if FIRM_TRN %}<span class="me-2"><i class="fa-solid fa-certificate text-primary me-1"></i>TRN: <strong>{{ FIRM_TRN }}</strong></span><span>•</span>{% endif %}
+        <span class="ms-2"><i class="fa-regular fa-clock me-1"></i>Gulf Standard Time (UTC+04:00)</span>
+      </small>
+    </div>
+  </div>
+  <form action="{% url 'compliance:search' %}" method="get" class="d-none d-lg-block flex-grow-1 mx-4" role="search" style="max-width: 420px;">
+    <div class="input-group input-group-sm">
+      <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+      <input type="search" name="q" class="form-control" placeholder="Search clients, TRNs, invoices, returns…" aria-label="Search">
+    </div>
+  </form>
+  <div class="d-flex align-items-center gap-3">
+    <a href="{% url 'compliance:search' %}" class="btn btn-sm btn-light border d-lg-none" aria-label="Search"><i class="fa-solid fa-magnifying-glass"></i></a>
+    {% if access.edit_clients %}
+      <a href="{% url 'clients:create' %}" class="btn btn-sm btn-primary"><i class="fa-solid fa-plus me-1"></i><span class="d-none d-md-inline"> Add client</span></a>
+    {% endif %}
+    {% if access.manage_billing %}
+      <a href="{% url 'billing:invoice_create' %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-receipt me-1"></i><span class="d-none d-md-inline"> New tax invoice</span></a>
+    {% endif %}
+    <div class="dropdown">
+      <button class="btn btn-light border dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        <i class="fa-regular fa-circle-user text-primary fs-5"></i>
+        <span class="d-none d-sm-inline small fw-semibold">{{ user.username }}</span>
+        {% if user.is_verified %}<i class="fa-solid fa-shield-halved text-success small" title="Signed in with two-factor authentication"></i>{% endif %}
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+        <li><h6 class="dropdown-header">{{ user.get_full_name|default:user.username }} · {{ user.get_role_display }}</h6></li>
+        <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="fa-solid fa-user me-2 text-muted"></i>My profile &amp; security</a></li>
+        <li><a class="dropdown-item" href="{% url 'accounts:password_change' %}"><i class="fa-solid fa-key me-2 text-muted"></i>Change password</a></li>
+        {% if access.manage_users %}
+          <li><a class="dropdown-item" href="{% url 'accounts:user_list' %}"><i class="fa-solid fa-users-gear me-2 text-muted"></i>Staff &amp; permissions</a></li>
+        {% endif %}
+        <li><hr class="dropdown-divider"></li>
+        <li>
+          <form action="{% url 'accounts:logout' %}" method="post" class="px-2">
+            {% csrf_token %}
+            <button type="submit" class="dropdown-item text-danger rounded"><i class="fa-solid fa-right-from-bracket me-2"></i>Sign out</button>
+          </form>
+        </li>
+      </ul>
+    </div>
+  </div>
+</header>

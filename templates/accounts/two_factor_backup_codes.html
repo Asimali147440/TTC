@@ -1,0 +1,28 @@
+{% extends 'base_bare.html' %}
+{% block title %}Backup codes{% endblock %}
+{% block bare_content %}
+<div class="card border-0 shadow rounded-4 w-100" style="max-width: 520px;">
+  <div class="card-body p-4 p-md-5">
+    <h4 class="fw-bold mb-1"><i class="fa-solid fa-key text-primary me-2"></i>Backup codes</h4>
+    {% if codes %}
+      {% if first_setup %}<div class="alert alert-success small">Two-factor authentication is now on.</div>{% endif %}
+      <p class="small text-muted">Each code works once if you lose your phone. Store them somewhere safe and offline. They will not be shown again.</p>
+      <div class="row row-cols-2 g-2 font-monospace text-center mb-3">
+        {% for code in codes %}<div class="col"><div class="border rounded py-2 bg-light user-select-all">{{ code }}</div></div>{% endfor %}
+      </div>
+      <button type="button" class="btn btn-outline-secondary w-100 mb-2" data-action="print"><i class="fa-solid fa-print me-1"></i> Print codes</button>
+      <a href="{{ next|default:'/' }}" class="btn btn-primary w-100">I have saved my codes – continue</a>
+    {% else %}
+      <p class="small text-muted">You have {{ remaining|default:0 }} unused backup code{{ remaining|pluralize }}. Making new codes cancels all the old ones.</p>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <label class="form-label small fw-semibold" for="{{ form.password.id_for_label }}">Confirm with your password</label>
+        {{ form.password }}
+        {% for error in form.password.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+        <button type="submit" class="btn btn-primary w-100 mt-3">Make new backup codes</button>
+      </form>
+      <a href="{% url 'accounts:profile' %}" class="btn btn-link w-100 mt-2">Back to my profile</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}{% if object %}Edit {{ object.username }}{% else %}Add staff account{% endif %}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold"><i class="fa-solid fa-user-shield text-primary me-2"></i>{% if object %}Edit {{ object.username }}{% else %}Invite a staff member{% endif %}</h5>
+        <a href="{% url 'accounts:user_list' %}" class="btn btn-sm btn-outline-secondary">Back</a>
+      </div>
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger small">{{ form.non_field_errors }}</div>{% endif %}
+          <div class="row g-3">
+            {% for field in form %}
+              <div class="{% if field.field.widget.input_type == 'checkbox' %}col-12{% else %}col-md-6{% endif %}">
+                {% if field.field.widget.input_type == 'checkbox' %}
+                  <div class="form-check">
+                    {{ field }}
+                    <label class="form-check-label small fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  </div>
+                {% else %}
+                  <label class="form-label small fw-semibold text-secondary" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {{ field }}
+                {% endif %}
+                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                {% if field.help_text %}<div class="form-text small">{{ field.help_text|safe }}</div>{% endif %}
+              </div>
+            {% endfor %}
+          </div>
+          <div class="mt-4 pt-3 border-top text-end">
+            <button type="submit" class="btn btn-primary px-4">{% if object %}Save{% else %}Create and send invitation{% endif %}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    {% if object %}
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4 d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="fw-bold mb-1">Set-password link</h6>
+            <div class="small text-muted">{% if object.has_usable_password %}Send a fresh link if {{ object.first_name|default:object.username }} has forgotten their password.{% else %}Invitation not used yet.{% endif %}</div>
+          </div>
+          <form method="post" action="{% url 'accounts:user_resend_invite' object.pk %}" data-confirm="Send a new set-password link to {{ object.email }}?">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-primary btn-sm">{% if object.has_usable_password %}Send reset link{% else %}Resend invitation{% endif %}</button>
+          </form>
+        </div>
+      </div>
+      <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4 d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="fw-bold mb-1">Two-factor authentication</h6>
+            <div class="small text-muted">{% if target_has_two_factor %}Set up. Reset it if this person has lost their phone and backup codes.{% else %}Not set up.{% endif %}</div>
+          </div>
+          {% if target_has_two_factor %}
+            <form method="post" action="{% url 'accounts:user_reset_2fa' object.pk %}" data-confirm="Reset two-factor authentication for {{ object.username }}? They will set it up again at their next sign-in.">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-danger btn-sm">Reset two-factor</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

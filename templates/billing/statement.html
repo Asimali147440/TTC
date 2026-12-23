@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Statement – {{ client.legal_name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <a href="{% url 'clients:detail' client.pk %}" class="small text-decoration-none"><i class="fa-solid fa-arrow-left me-1"></i>{{ client.legal_name }}</a>
+    <h4 class="fw-bold mb-1 mt-1">Statement of account</h4>
+  </div>
+  <form method="get" class="d-flex flex-wrap gap-2 align-items-end">
+    <div><label class="form-label small mb-0" for="from">From</label><input type="date" id="from" name="from" value="{{ start|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+    <div><label class="form-label small mb-0" for="to">To</label><input type="date" id="to" name="to" value="{{ end|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+    <button class="btn btn-sm btn-outline-secondary">Show</button>
+    <a href="?from={{ start|date:'Y-m-d' }}&amp;to={{ end|date:'Y-m-d' }}&amp;print=1" class="btn btn-sm btn-primary"><i class="fa-solid fa-print me-1"></i>Printable</a>
+  </form>
+</div>
+<div class="card border-0 shadow-sm rounded-4 p-3">
+  {% include 'billing/_statement_body.html' %}
+</div>
+{% endblock %}

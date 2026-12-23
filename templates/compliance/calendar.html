@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Compliance calendar{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1">Compliance calendar</h4>
+    <p class="text-muted small mb-0">Every open VAT and Corporate Tax return and e-invoicing milestone for the next {{ days }} days, plus everything overdue.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'accounts:profile' %}#calendar" class="btn btn-outline-secondary"><i class="fa-regular fa-calendar-plus me-1"></i>Add to Outlook / Google</a>
+    {% if access.prepare_returns %}
+      <form method="post" action="{% url 'compliance:generate_returns' %}">
+        {% csrf_token %}
+        <button class="btn btn-primary"><i class="fa-solid fa-wand-magic-sparkles me-1"></i>Create returns for started periods</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<form method="get" class="d-flex flex-wrap gap-2 mb-4 align-items-center">
+  <select name="kind" class="form-select form-select-sm w-auto" data-autosubmit>
+    <option value="">All deadline types</option>
+    {% for k in kinds %}<option value="{{ k }}" {% if k == kind %}selected{% endif %}>{{ k }}</option>{% endfor %}
+  </select>
+  <select name="days" class="form-select form-select-sm w-auto" data-autosubmit>
+    <option value="30" {% if days == 30 %}selected{% endif %}>Next 30 days</option>
+    <option value="90" {% if days == 90 %}selected{% endif %}>Next 90 days</option>
+    <option value="180" {% if days == 180 %}selected{% endif %}>Next 6 months</option>
+    <option value="365" {% if days == 365 %}selected{% endif %}>Next 12 months</option>
+  </select>
+  <div class="form-check ms-2">
+    <input class="form-check-input" type="checkbox" name="mine" value="1" id="mine" {% if mine %}checked{% endif %} data-autosubmit>
+    <label class="form-check-label small" for="mine">Only my clients</label>
+  </div>
+</form>
+
+{% if overdue %}
+  <div class="card border-danger border-opacity-50 shadow-sm rounded-4 mb-4">
+    <div class="card-header bg-danger bg-opacity-10 py-3 d-flex justify-content-between">
+      <h6 class="mb-0 fw-bold text-danger"><i class="fa-solid fa-triangle-exclamation me-2"></i>Overdue ({{ overdue|length }})</h6>
+      {% if penalty_total %}<span class="small fw-semibold text-danger">Estimated penalties so far: AED {{ penalty_total|floatformat:2|intcomma }}</span>{% endif %}
+    </div>
+    <div class="table-responsive">
+      <table class="table align-middle mb-0 small">
+        <thead class="table-light"><tr><th>Was due</th><th class="d-none d-md-table-cell">Client</th><th>Deadline</th><th class="d-none d-lg-table-cell">Assigned</th><th class="text-end d-none d-md-table-cell">Tax (AED)</th><th class="text-end">Est. penalty (AED)</th></tr></thead>
+        <tbody>
+          {% for d in overdue %}
+            <tr>
+              <td class="text-danger fw-semibold text-nowrap">{{ d.date|date:"d M Y" }}<div class="small">{{ d.days_left|cut:"-" }} days late</div></td>
+              <td class="d-none d-md-table-cell"><a href="{% url 'clients:detail' d.client.pk %}">{{ d.client.legal_name }}</a></td>
+              <td><div class="d-md-none fw-semibold">{{ d.client.legal_name }}</div><a href="{{ d.url }}">{{ d.title }}</a><div class="text-muted">{{ d.kind }}{% for t in d.tags %} · {{ t }}{% endfor %}</div></td>
+              <td class="d-none d-lg-table-cell">{% firstof d.assignee.get_full_name d.assignee.username "—" %}</td>
+              <td class="text-end font-monospace d-none d-md-table-cell">{% if d.amount is not None %}{{ d.amount|floatformat:2|intcomma }}{% else %}—{% endif %}</td>
+              <td class="text-end font-monospace text-danger" title="{{ d.penalty_note }}">{% if d.penalty %}{{ d.penalty|floatformat:2|intcomma }}{% else %}—{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer bg-white small text-muted">Penalty figures are estimates (14% a year on unpaid tax, charged per month or part; late CT returns AED 500 a month for 12 months, then AED 1,000). Open a return to see how its figure was worked out.</div>
+  </div>
+{% endif %}
+
+{% for month, items in months.items %}
+  <div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-header bg-white py-3"><h6 class="mb-0 fw-bold">{{ month }}</h6></div>
+    <div class="table-responsive">
+      <table class="table align-middle mb-0 small">
+        <tbody>
+          {% for d in items %}
+            <tr>
+              <td style="width: 110px" class="text-nowrap fw-semibold">{{ d.date|date:"D d M" }}<div class="small {% if d.urgency == 'warning' %}text-warning{% else %}text-muted{% endif %}">in {{ d.days_left }} day{{ d.days_left|pluralize }}</div></td>
+              <td class="d-none d-md-table-cell"><a href="{% url 'clients:detail' d.client.pk %}">{{ d.client.legal_name }}</a></td>
+              <td><div class="d-md-none fw-semibold">{{ d.client.legal_name }}</div><a href="{{ d.url }}">{{ d.title }}</a><div class="text-muted">{{ d.kind }}{% for t in d.tags %} · {{ t }}{% endfor %}</div></td>
+              <td class="d-none d-lg-table-cell">{% firstof d.assignee.get_full_name d.assignee.username "—" %}</td>
+              <td class="text-end font-monospace d-none d-md-table-cell">{% if d.amount is not None %}AED {{ d.amount|floatformat:2|intcomma }}{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% empty %}
+  {% if not overdue %}
+    <div class="card border-0 shadow-sm rounded-4 p-5 text-center text-muted">
+      <i class="fa-regular fa-calendar-check fs-1 mb-3"></i>
+      <div>No deadlines in this window.</div>
+      <div class="small mt-2">Tip: set <em>Next VAT period starts</em> and the first Corporate Tax period on each client, then use “Create returns for started periods”.</div>
+    </div>
+  {% endif %}
+{% endfor %}
+{% endblock %}

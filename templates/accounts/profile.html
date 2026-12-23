@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+      <div class="bg-primary text-white p-4 text-center">
+        <div class="bg-white text-primary rounded-circle d-inline-flex align-items-center justify-content-center fw-bold fs-2 mb-2 shadow" style="width: 72px; height: 72px;">
+          {{ user.first_name|default:user.username|make_list|first|upper }}
+        </div>
+        <h5 class="fw-bold mb-0 text-white">{{ user.get_full_name|default:user.username }}</h5>
+        <span class="badge bg-light text-dark mt-2 fw-semibold px-2 py-1">{{ user.get_role_display }}</span>
+      </div>
+      <div class="card-body p-4">
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Username</span><span class="fw-semibold font-monospace">{{ user.username }}</span></li>
+          <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Employee ID</span><span class="fw-semibold font-monospace">{{ user.employee_id|default:"—" }}</span></li>
+          <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">FTA agent no. (TAN)</span><span class="fw-semibold font-monospace">{{ user.fta_agent_number|default:"—" }}</span></li>
+          <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Last sign-in</span><span class="fw-semibold">{{ user.last_login|date:"d M Y H:i"|default:"—" }}</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white py-3"><h6 class="mb-0 fw-bold"><i class="fa-solid fa-shield-halved text-primary me-2"></i>Security</h6></div>
+      <div class="card-body p-4 small">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span>Two-factor authentication</span>
+          {% if two_factor_enabled %}<span class="badge bg-success">On</span>{% else %}<span class="badge bg-secondary">Off</span>{% endif %}
+        </div>
+        {% if two_factor_enabled %}
+          <p class="text-muted mb-2">{{ backup_codes_left }} backup code{{ backup_codes_left|pluralize }} left.</p>
+          <a href="{% url 'accounts:two_factor_backup_codes' %}" class="btn btn-sm btn-outline-primary w-100 mb-2">Make new backup codes</a>
+          <p class="text-muted mb-3">Lost your phone? Sign in with a backup code, then ask an administrator to reset two-factor.</p>
+        {% else %}
+          <a href="{% url 'accounts:two_factor_setup' %}" class="btn btn-sm btn-primary w-100 mb-3">Turn on two-factor</a>
+        {% endif %}
+        <a href="{% url 'accounts:password_change' %}" class="btn btn-sm btn-outline-secondary w-100">Change password</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+      <div class="card-header bg-white border-bottom py-3"><h5 class="mb-0 fw-bold"><i class="fa-solid fa-user-pen text-primary me-2"></i>Profile details</h5></div>
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if user_form.errors or profile_form.errors %}<div class="alert alert-danger small">Please correct the errors below.</div>{% endif %}
+          <div class="row g-3">
+            {% for field in user_form %}
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+              </div>
+            {% endfor %}
+            {% for field in profile_form %}
+              {% if field.name == 'email_reminders' %}
+                <div class="col-12"><div class="form-check">{{ field }}<label class="form-check-label small" for="{{ field.id_for_label }}">{{ field.help_text }}</label></div></div>
+              {% else %}
+              <div class="{% if field.name == 'bio' %}col-12{% else %}col-md-6{% endif %}">
+                <label class="form-label small fw-semibold text-secondary" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+              </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+          <div class="mt-4 pt-3 border-top text-end">
+            <button type="submit" class="btn btn-primary px-4 fw-semibold"><i class="fa-solid fa-check me-1"></i> Save changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 mb-4" id="calendar">
+      <div class="card-header bg-white py-3"><h6 class="mb-0 fw-bold"><i class="fa-regular fa-calendar-plus text-primary me-2"></i>Deadlines in my own calendar</h6></div>
+      <div class="card-body p-4 small">
+        <p class="text-muted">Subscribe once and every VAT, Corporate Tax and e-invoicing deadline for your clients appears in Outlook, Google Calendar or your phone, with a reminder 3 days before. The link is private: anyone who has it can see the deadlines.</p>
+        {% if calendar_url %}
+          <div class="input-group mb-2">
+            <input type="text" class="form-control font-monospace small" value="{{ calendar_url }}" readonly id="calendarUrl">
+            <button class="btn btn-outline-primary" type="button" data-copy="#calendarUrl"><i class="fa-regular fa-copy me-1"></i>Copy</button>
+          </div>
+          <div class="mb-3"><a href="{{ webcal_url }}" class="btn btn-sm btn-primary"><i class="fa-regular fa-calendar me-1"></i>Open in my calendar app</a></div>
+          <details class="mb-3"><summary>How to add it</summary>
+            <ul class="mt-2 mb-0">
+              <li><strong>Outlook</strong>: Calendar → Add calendar → Subscribe from web → paste the link.</li>
+              <li><strong>Google Calendar</strong>: Other calendars (+) → From URL → paste the link.</li>
+              <li><strong>iPhone</strong>: tap “Open in my calendar app”, then Subscribe.</li>
+            </ul>
+          </details>
+          <form method="post" action="{% url 'compliance:calendar_token' %}" class="d-inline" data-confirm="Make a new link? The current one stops working.">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Make a new link</button></form>
+          <form method="post" action="{% url 'compliance:calendar_token' %}" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="remove"><button class="btn btn-sm btn-link text-danger">Switch off</button></form>
+        {% else %}
+          <form method="post" action="{% url 'compliance:calendar_token' %}">{% csrf_token %}<button class="btn btn-sm btn-primary">Create my calendar link</button></form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white py-3"><h6 class="mb-0 fw-bold"><i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>My recent activity</h6></div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+          <thead class="table-light"><tr><th>When</th><th>Action</th><th>IP address</th></tr></thead>
+          <tbody>
+            {% for log in recent_logs %}
+              <tr><td>{{ log.created_at|date:"d M Y H:i" }}</td><td>{{ log.get_action_display }}</td><td class="font-monospace">{{ log.ip_address|default:"—" }}</td></tr>
+            {% empty %}
+              <tr><td colspan="3" class="text-muted text-center py-3">No activity yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer bg-white small text-muted">If you see a sign-in you don't recognise, change your password and tell your administrator.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

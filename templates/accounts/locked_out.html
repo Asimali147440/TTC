@@ -1,0 +1,10 @@
+{% extends 'base_bare.html' %}
+{% block title %}Account locked{% endblock %}
+{% block bare_content %}
+<div class="card border-0 shadow rounded-4 p-4 p-md-5 text-center" style="max-width: 480px;">
+  <i class="fa-solid fa-user-lock text-danger fs-1 mb-3"></i>
+  <h4 class="fw-bold">Too many failed sign-in attempts</h4>
+  <p class="text-muted mb-4">For your security, sign-in from this device is paused. Try again in 15 minutes, or ask an administrator to unlock the account.</p>
+  <a href="{% url 'accounts:login' %}" class="btn btn-outline-primary">Back to sign in</a>
+</div>
+{% endblock %}

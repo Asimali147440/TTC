@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% load static humanize %}
+
+{% block title %}Corporate Tax (9% CT){% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1 text-dark">UAE Corporate Tax Management (CT 001)</h4>
+    <p class="text-muted small mb-0">Federal Decree-Law No. 47 of 2022: 9% CT Rate, SBR Relief up to AED 3M, QFZP 0% Computations</p>
+  </div>
+  {% if access.prepare_returns %}
+  <a href="{% url 'corporatetax:create' %}" class="btn btn-primary d-flex align-items-center gap-1.5 shadow-sm">
+    <i class="fa-solid fa-plus"></i>
+    <span>Record CT Computation</span>
+  </a>
+  {% endif %}
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small text-uppercase fw-semibold">Pending Tax Computations</span>
+          <h3 class="fw-bold text-warning mb-0 mt-1">{{ pending_count }}</h3>
+          <small class="{% if overdue_count %}text-danger fw-semibold{% else %}text-muted{% endif %}">{{ overdue_count }} past the due date</small>
+        </div>
+        <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+          <i class="fa-solid fa-scale-balanced"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small text-uppercase fw-semibold">Returns Filed & Paid</span>
+          <h3 class="fw-bold text-success mb-0 mt-1">{{ filed_count }}</h3>
+          <small class="text-success fw-semibold"><i class="fa-solid fa-circle-check"></i> EmaraTax Acknowledged</small>
+        </div>
+        <div class="stat-icon bg-success bg-opacity-10 text-success">
+          <i class="fa-solid fa-stamp"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small text-uppercase fw-semibold">Total CT Liability</span>
+          <h3 class="fw-bold text-dark mb-0 mt-1">AED {{ total_ct_liability_aed|floatformat:2|intcomma }}</h3>
+          <small class="text-muted">On returns not yet filed</small>
+        </div>
+        <div class="stat-icon bg-purple bg-opacity-10 text-purple" style="color: #7e22ce;">
+          <i class="fa-solid fa-coins"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Table Card -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+  <div class="card-header bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
+    <h6 class="fw-bold mb-0 text-dark">Corporate Tax Filing Statuses</h6>
+    <div class="d-flex gap-2">
+      <a href="?status=Pending Books" class="btn btn-sm btn-outline-warning">Pending Books</a>
+      <a href="?status=Filed & Paid" class="btn btn-sm btn-outline-success">Filed & Paid</a>
+      <a href="{% url 'corporatetax:dashboard' %}" class="btn btn-sm btn-outline-secondary">All</a>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 table-trackwise">
+      <thead>
+        <tr>
+          <th>Client & Corporate Tax TRN</th>
+          <th>Financial Year</th>
+          <th>Statutory Due Date</th>
+          <th>Net Profit</th>
+          <th>Taxable Income</th>
+          <th>Reliefs Applied</th>
+          <th>9% CT Liability (AED)</th>
+          <th>Status</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ct in ct_filings %}
+          <tr>
+            <td>
+              <div class="fw-bold text-dark">{{ ct.client.legal_name }}</div>
+              <small class="font-monospace text-purple fw-semibold">CT TRN: {{ ct.client.corporate_tax_trn|default:ct.client.trn }}</small>
+            </td>
+            <td class="small fw-semibold"><a href="{% url 'corporatetax:detail' ct.pk %}">{{ ct.financial_year_label }}</a></td>
+            <td class="small fw-semibold {% if not ct.is_filed and ct.statutory_due_date < today %}text-danger{% else %}text-dark{% endif %}">{{ ct.statutory_due_date|date:"d M Y" }}</td>
+            <td class="font-monospace small">AED {{ ct.accounting_net_profit_aed|floatformat:2|intcomma }}</td>
+            <td class="font-monospace small fw-bold text-dark">AED {{ ct.taxable_income_aed|floatformat:2|intcomma }}</td>
+            <td>
+              <span class="badge bg-light text-secondary border">{{ ct.tax_regime_applied|default:"Standard" }}</span>
+              {% if ct.computation_notes and "not applied" in ct.computation_notes %}<div class="small text-danger">Relief not applied</div>{% endif %}
+            </td>
+            <td class="font-monospace fw-bold text-dark">
+              {% if ct.tax_liability_aed > 0 %}
+                AED {{ ct.tax_liability_aed|floatformat:2|intcomma }}
+              {% else %}
+                <span class="text-success font-monospace">AED 0.00</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if ct.status == 'Filed & Paid' %}
+                <span class="badge-status status-completed"><i class="fa-solid fa-circle-check"></i> {{ ct.status }}</span>
+                {% if ct.fta_ack_number %}<div class="text-muted font-monospace mt-0.5" style="font-size: 0.65rem;">ACK: {{ ct.fta_ack_number }}</div>{% endif %}
+              {% elif ct.status == 'Draft CT Computation' %}
+                <span class="badge-status status-draft"><i class="fa-solid fa-file-pen"></i> Computation</span>
+              {% else %}
+                <span class="badge-status status-pending"><i class="fa-solid fa-clock"></i> {{ ct.status }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <a href="{% url 'corporatetax:detail' ct.pk %}" class="btn btn-sm btn-outline-secondary" title="View computation"><i class="fa-solid fa-eye"></i></a>
+              {% if access.prepare_returns and not ct.is_filed %}
+              <a href="{% url 'corporatetax:update' ct.pk %}" class="btn btn-sm btn-outline-primary" title="Edit Computation"><i class="fa-solid fa-pen-to-square"></i></a>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="9" class="text-center py-5 text-muted">
+              No Corporate Tax filings recorded yet.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'includes/_pagination.html' with extra_query=request.GET.urlencode %}
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}E-invoicing readiness{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h4 class="fw-bold mb-1">E-invoicing readiness</h4>
+  <p class="text-muted small mb-0">Each client must appoint an Accredited Service Provider (ASP) and go live by its phase date. Delay can cost AED {{ penalty|floatformat:0|intcomma }} a month. Record the revenue band, ASP and dates on the client's page.</p>
+</div>
+<div class="row g-3 mb-4">
+  {% for key, p in phases.items %}
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+        <div class="small text-uppercase text-muted fw-semibold">{{ p.label }}</div>
+        <div class="mt-2 small">Appoint ASP by <strong>{{ p.asp_by|date:"d M Y" }}</strong></div>
+        <div class="small">Go live on <strong>{{ p.live_on|date:"d M Y" }}</strong></div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+<div class="d-flex flex-wrap gap-2 mb-3 small">
+  {% for status, n in counts.items %}<span class="badge bg-light text-dark border">{{ status|capfirst }}: {{ n }}</span>{% endfor %}
+</div>
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 small">
+      <thead class="table-light"><tr><th>Client</th><th>Phase</th><th>ASP</th><th>Next date</th><th>Status</th><th>Next step</th></tr></thead>
+      <tbody>
+        {% for client, r in rows %}
+          <tr>
+            <td><a href="{% url 'clients:detail' client.pk %}">{{ client.legal_name }}</a><div class="text-muted">{% firstof client.assigned_consultant.get_full_name client.assigned_consultant.username "Unassigned" %}</div></td>
+            <td>{{ r.label }}</td>
+            <td>{% if client.einvoicing_asp %}{{ client.einvoicing_asp }}{% if client.einvoicing_asp_appointed_on %}<div class="text-muted">since {{ client.einvoicing_asp_appointed_on|date:"d M Y" }}</div>{% endif %}{% else %}—{% endif %}</td>
+            <td class="text-nowrap">{{ r.next_date|date:"d M Y"|default:"—" }}</td>
+            <td><span class="badge bg-{{ r.level }}{% if r.level == 'warning' or r.level == 'light' %} text-dark{% endif %}">{{ r.status|capfirst }}</span></td>
+            <td>{{ r.next_action|default:"—" }}{% if access.edit_clients and r.next_action %} · <a href="{% url 'clients:update' client.pk %}">update</a>{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No active clients.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

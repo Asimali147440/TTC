@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}VAT return – {{ vat_return.client.legal_name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <a href="{% url 'vat:dashboard' %}" class="small text-decoration-none"><i class="fa-solid fa-arrow-left me-1"></i>VAT returns</a>
+    <h4 class="fw-bold mb-1 mt-1">{{ vat_return.tax_period }}</h4>
+    <div class="text-muted small"><a href="{% url 'clients:detail' vat_return.client.pk %}">{{ vat_return.client.legal_name }}</a> · TRN <span class="font-monospace">{{ vat_return.client.trn|default:"—" }}</span></div>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    <span class="badge fs-6 {% if vat_return.is_filed %}bg-success{% elif vat_return.status == 'Partner Approved' %}bg-primary{% else %}bg-warning text-dark{% endif %}">{{ vat_return.get_status_display }}</span>
+    {% if access.prepare_returns and not vat_return.is_filed %}
+      <a href="{% url 'vat:update' vat_return.pk %}" class="btn btn-outline-primary"><i class="fa-solid fa-pen-to-square me-1"></i>Edit</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if penalty_note %}
+  <div class="alert alert-danger small"><i class="fa-solid fa-triangle-exclamation me-1"></i><strong>Past the due date.</strong>
+    {% if penalty %}Estimated late-payment penalty so far: <strong>AED {{ penalty|floatformat:2|intcomma }}</strong>. {% endif %}{{ penalty_note }}</div>
+{% endif %}
+{% if vat_return.is_filed %}
+  <div class="alert alert-success small"><i class="fa-solid fa-lock me-1"></i>Filed{% if vat_return.filed_at %} on {{ vat_return.filed_at|date:"d M Y H:i" }}{% endif %} with reference <span class="font-monospace">{{ vat_return.emara_tax_arn }}</span>. The return is locked.</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white py-3"><h6 class="mb-0 fw-bold">VAT 201 summary (AED)</h6></div>
+      <div class="table-responsive">
+        <table class="table mb-0 align-middle small">
+          <thead class="table-light"><tr><th>Box</th><th>Description</th><th class="text-end">Amount</th><th class="text-end">VAT</th></tr></thead>
+          <tbody>
+            {% for box, name, amount, vat in vat_return.emirate_lines %}
+              <tr><td>{{ box }}</td><td>Standard-rated supplies in {{ name }}</td><td class="text-end font-monospace">{{ amount|floatformat:2|intcomma }}</td><td class="text-end font-monospace">{{ vat|floatformat:2|intcomma }}</td></tr>
+            {% endfor %}
+            <tr><td>2</td><td>Tax refunds provided to tourists</td><td class="text-end font-monospace">{{ vat_return.tourist_refunds_aed|floatformat:2|intcomma }}</td><td class="text-end font-monospace">{{ vat_return.tourist_refunds_vat_aed|floatformat:2|intcomma }}</td></tr>
+            <tr><td>3</td><td>Supplies subject to the reverse charge</td><td class="text-end font-monospace">{{ vat_return.reverse_charge_supplies_aed|floatformat:2|intcomma }}</td><td class="text-end font-monospace">{{ vat_return.reverse_charge_vat_aed|floatformat:2|intcomma }}</td></tr>
+            <tr><td>4</td><td>Zero-rated supplies</td><td class="text-end font-monospace">{{ vat_return.zero_rated_supplies_aed|floatformat:2|intcomma }}</td><td class="text-end">—</td></tr>
+            <tr><td>5</td><td>Exempt supplies</td><td class="text-end font-monospace">{{ vat_return.exempt_supplies_aed|floatformat:2|intcomma }}</td><td class="text-end">—</td></tr>
+            <tr><td>6</td><td>Goods imported into the UAE</td><td class="text-end font-monospace">{{ vat_return.imports_aed|floatformat:2|intcomma }}</td><td class="text-end font-monospace">{{ vat_return.imports_vat_aed|floatformat:2|intcomma }}</td></tr>
+            <tr><td>7</td><td>Adjustments to goods imported</td><td class="text-end font-monospace">{{ vat_return.import_adjustments_aed|floatformat:2|intcomma }}</td><td class="text-end font-monospace">{{ vat_return.import_adjustments_vat_aed|floatformat:2|intcomma }}</td></tr>
+            <tr class="table-light fw-semibold"><td>8</td><td>Totals</td><td></td><td class="text-end font-monospace">{{ vat_return.total_output_vat_aed|floatformat:2|intcomma }}</td></tr>
+            <tr><td>9</td><td>Standard-rated expenses</td><td class="text-end font-monospace">{{ vat_return.standard_rated_expenses_aed|floatformat:2|intcomma }}</td><td class="text-end font-monospace">{{ vat_return.recoverable_input_vat_aed|floatformat:2|intcomma }}</td></tr>
+            <tr><td>10</td><td>Reverse charge and import VAT recovered ({{ vat_return.reverse_charge_recoverable_percent|floatformat:0 }}%)</td><td></td><td class="text-end font-monospace">{{ vat_return.reverse_charge_input_vat_aed|floatformat:2|intcomma }}</td></tr>
+            <tr class="table-light fw-semibold"><td>11</td><td>Totals</td><td></td><td class="text-end font-monospace">{{ vat_return.total_input_vat_aed|floatformat:2|intcomma }}</td></tr>
+            <tr class="fw-bold fs-6"><td>14</td><td>{% if vat_return.net_vat_due_aed < 0 %}Refundable to client{% else %}Payable to FTA{% endif %}</td><td></td><td class="text-end font-monospace {% if vat_return.net_vat_due_aed < 0 %}text-success{% else %}text-danger{% endif %}">{{ vat_return.net_vat_due_aed|floatformat:2|intcomma }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if access.prepare_returns and not vat_return.is_filed %}
+    <div class="card border-0 shadow-sm rounded-4 mt-4" id="import">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 fw-bold"><i class="fa-solid fa-file-import text-primary me-2"></i>Fill the boxes from a sales and purchase register</h6>
+        <a href="{% url 'vat:import_template' %}" class="small">Download template</a>
+      </div>
+      <div class="card-body p-4 small">
+        {% if import_preview %}
+          <div class="mb-2"><strong>{{ import_preview.filename }}</strong> · {{ import_preview.rows }} row{{ import_preview.rows|pluralize }} read{% if import_preview.skipped %}, {{ import_preview.skipped }} with no VAT effect{% endif %}</div>
+          {% if import_preview.duplicate %}<div class="alert alert-warning py-2">This exact file was imported into this return before.</div>{% endif %}
+          {% if import_preview.errors %}
+            <div class="alert alert-danger py-2"><strong>Fix these rows and upload again. Nothing was changed.</strong>
+              <ul class="mb-0 mt-1">{% for e in import_preview.errors %}<li>{% if e.line %}Line {{ e.line }}{% if e.reference %} ({{ e.reference }}){% endif %}: {% endif %}{{ e.message }}</li>{% endfor %}</ul>
+            </div>
+          {% else %}
+            <table class="table table-sm mb-3">
+              <tbody>{% for label, value in import_lines %}<tr><td>{{ label }}</td><td class="text-end font-monospace">{{ value }}</td></tr>{% endfor %}</tbody>
+            </table>
+            <p class="text-muted">Applying replaces Boxes 1–6 and 9 with these totals. Box 7 and the Box 10 percentage stay as they are.</p>
+          {% endif %}
+          <form method="post" action="{% url 'vat:import' vat_return.pk %}" class="d-inline">{% csrf_token %}
+            {% if not import_preview.errors %}<button name="action" value="apply" class="btn btn-sm btn-primary">Apply to this return</button>{% endif %}
+            <button name="action" value="discard" class="btn btn-sm btn-outline-secondary">Discard</button>
+          </form>
+        {% else %}
+          <p class="text-muted">Upload a .csv or .xlsx file with one row per invoice: type, category, emirate, net amount and, optionally, VAT, date and reference. You will see the totals before anything changes.</p>
+          <form method="post" action="{% url 'vat:import' vat_return.pk %}" enctype="multipart/form-data" class="d-flex gap-2">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="check">
+            <input type="file" name="register" accept=".csv,.xlsx" class="form-control form-control-sm" required>
+            <button class="btn btn-sm btn-outline-primary text-nowrap">Check file</button>
+          </form>
+        {% endif %}
+        {% if imports %}
+          <hr><div class="fw-semibold mb-1">Earlier imports</div>
+          <ul class="mb-0 ps-3">{% for b in imports %}<li>{{ b.imported_at|date:"d M Y H:i" }} · {{ b.filename }} · {{ b.rows }} rows · {% firstof b.imported_by.get_full_name b.imported_by.username "—" %} · <span class="font-monospace text-muted" title="SHA-256 fingerprint">{{ b.sha256|slice:":12" }}</span></li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+    {% include 'includes/_history.html' %}
+  </div>
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+      <div class="card-body p-4 small">
+        <dl class="row mb-0">
+          <dt class="col-6 text-muted fw-normal">Period</dt><dd class="col-6">{{ vat_return.period_start|date:"d M Y" }} – {{ vat_return.period_end|date:"d M Y" }}</dd>
+          <dt class="col-6 text-muted fw-normal">Due date</dt><dd class="col-6">{{ vat_return.due_date|date:"d M Y" }}</dd>
+          <dt class="col-6 text-muted fw-normal">Frequency</dt><dd class="col-6">{{ vat_return.get_return_frequency_display }}</dd>
+          <dt class="col-6 text-muted fw-normal">Prepared by</dt><dd class="col-6">{% firstof vat_return.prepared_by.get_full_name vat_return.prepared_by.username "—" %}</dd>
+          <dt class="col-6 text-muted fw-normal">Approved by</dt><dd class="col-6">{% firstof vat_return.approved_by.get_full_name vat_return.approved_by.username "—" %}{% if vat_return.approved_at %}<div class="text-muted">{{ vat_return.approved_at|date:"d M Y H:i" }}</div>{% endif %}</dd>
+          <dt class="col-6 text-muted fw-normal">EmaraTax reference</dt><dd class="col-6 font-monospace">{{ vat_return.emara_tax_arn|default:"—" }}</dd>
+        </dl>
+        {% if vat_return.notes %}<hr><div class="text-secondary" style="white-space: pre-line;">{{ vat_return.notes }}</div>{% endif %}
+      </div>
+    </div>
+    {% if vat_return.is_filed and access.reopen_returns %}
+      <div class="card border-danger border-opacity-25 shadow-sm rounded-4">
+        <div class="card-body p-4">
+          <h6 class="fw-bold text-danger">Reopen for amendment</h6>
+          <p class="small text-muted">Only if the filed return must be corrected (e.g. a voluntary disclosure). The reason is written to the audit log.</p>
+          <form method="post" action="{% url 'vat:reopen' vat_return.pk %}" data-confirm="Reopen this filed return?">
+            {% csrf_token %}
+            <input name="reason" class="form-control form-control-sm mb-2" placeholder="Reason" required maxlength="300">
+            <button class="btn btn-sm btn-outline-danger">Reopen</button>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

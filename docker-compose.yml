@@ -1,0 +1,68 @@
+# Trackwise on your own server (for example a small Linux VM in a UAE cloud region).
+#   1. cp .env.example .env   and fill in the "Docker server" section
+#   2. point your domain's DNS A record at the server
+#   3. docker compose up -d --build
+# Caddy gets and renews the HTTPS certificate automatically.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-trackwise}
+      POSTGRES_USER: ${POSTGRES_USER:-trackwise}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-trackwise}"]
+      interval: 10s
+      retries: 6
+
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment: &app_env
+      DEBUG: "False"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-trackwise}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-trackwise}
+      MEDIA_ROOT: /data/media
+      TRUSTED_PROXY_COUNT: "1"
+    volumes:
+      - media:/data/media
+    depends_on:
+      db:
+        condition: service_healthy
+
+  scheduler:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment: *app_env
+    volumes:
+      - media:/data/media
+    command: ["deploy/run_daily.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env, e.g. tax.yourfirm.ae}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+volumes:
+  pgdata:
+  media:
+  caddy_data:
+  caddy_config:

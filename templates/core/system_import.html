@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Move data to this server{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <h4 class="fw-bold mb-1">Move your data to this server</h4>
+    <p class="text-muted small">Brings every client, return, invoice, payment, document, staff account and audit-log entry from another Trackwise installation (for example the Windows PC version) into this new one.</p>
+    {% if not empty %}
+      <div class="alert alert-secondary">This server already holds client records, so an import is not possible. Import works only on a new installation, so nothing can be overwritten by mistake.</div>
+    {% else %}
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4 small">
+          <h6 class="fw-bold">1. On the old PC</h6>
+          <ol class="mb-3">
+            <li>Upgrade it to the same version as this server ({{ APP_VERSION }}) by running <code>install_windows.bat</code> from the new files.</li>
+            <li>Open a command prompt in the Trackwise folder and run:<br>
+              <code>venv\Scripts\python manage.py export_for_server</code></li>
+            <li>It writes <code>trackwise-export-&lt;date&gt;.zip</code>. The file is confidential: it holds every client record.</li>
+          </ol>
+          <h6 class="fw-bold">2. Here</h6>
+          <p class="mb-0">Upload the file below. Everything currently on this server, including the account you are signed in with, is replaced. You will then sign in with your old username and password. Admins and Tax Partners set up their authenticator app again.</p>
+        </div>
+      </div>
+      <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+          <form method="post" enctype="multipart/form-data" data-confirm="Replace everything on this server with the export?">
+            {% csrf_token %}
+            <label class="form-label small fw-semibold" for="bundle">Export file (.zip, up to {{ max_mb }} MB)</label>
+            <input type="file" name="bundle" id="bundle" accept=".zip" class="form-control mb-3" required>
+            <label class="form-label small fw-semibold" for="confirm">Type IMPORT to confirm</label>
+            <input type="text" name="confirm" id="confirm" class="form-control mb-3" autocomplete="off" required>
+            <button class="btn btn-primary">Import</button>
+          </form>
+          <p class="small text-muted mt-3 mb-0">Larger file? Use the command-line import described in HOSTING.md.</p>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

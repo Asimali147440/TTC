@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+{% load static humanize %}
+
+{% block title %}Client Registry{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1 text-dark">UAE Client Registry & KYC</h4>
+    <p class="text-muted small mb-0">Manage 15-digit TRNs, DED / Free Zone Trade Licenses, corporate tax profiles, and statutory compliance</p>
+  </div>
+  <div class="d-flex gap-2">
+    {% if access.export_data %}
+    <a href="{% url 'reports:export_clients_csv' %}" class="btn btn-outline-secondary d-flex align-items-center gap-1.5 shadow-sm">
+      <i class="fa-solid fa-file-csv text-success"></i>
+      <span>Export CSV</span>
+    </a>
+    {% endif %}
+    {% if access.edit_clients %}
+    <a href="{% url 'clients:create' %}" class="btn btn-primary d-flex align-items-center gap-1.5 shadow-sm">
+      <i class="fa-solid fa-plus"></i>
+      <span>Add UAE Client</span>
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Status Tabs Navigation -->
+<div class="d-flex gap-2 mb-3 border-bottom pb-2 overflow-auto">
+  <a href="{% url 'clients:list' %}" class="btn btn-sm {% if not selected_status and not request.GET.show_archived %}btn-dark{% else %}btn-outline-secondary border-0{% endif %}">
+    Active Clients <span class="badge bg-secondary ms-1">{{ active_clients_count }}</span>
+  </a>
+  <a href="{% url 'clients:list' %}?status=Archived&show_archived=true" class="btn btn-sm {% if selected_status == 'Archived' %}btn-dark{% else %}btn-outline-secondary border-0{% endif %}">
+    Archived (Retained) <span class="badge bg-secondary ms-1">{{ archived_clients_count }}</span>
+  </a>
+  <a href="{% url 'clients:list' %}?status=Under+Audit" class="btn btn-sm {% if selected_status == 'Under Audit' %}btn-dark{% else %}btn-outline-secondary border-0{% endif %}">
+    Under Audit
+  </a>
+  <a href="{% url 'clients:list' %}?show_archived=true" class="btn btn-sm {% if request.GET.show_archived == 'true' and not selected_status %}btn-dark{% else %}btn-outline-secondary border-0{% endif %}">
+    All (Including Archived) <span class="badge bg-secondary ms-1">{{ total_clients_count }}</span>
+  </a>
+</div>
+
+<!-- Filters & Sorting Bar -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+  <div class="card-body p-3">
+    <form method="get" class="row g-2 align-items-center">
+      {% if request.GET.show_archived %}
+        <input type="hidden" name="show_archived" value="{{ request.GET.show_archived }}">
+      {% endif %}
+      <div class="col-md-4">
+        <div class="input-group">
+          <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
+          <input type="text" name="q" value="{{ search_query }}" class="form-control border-start-0" placeholder="Search by name, 15-digit TRN, or License No...">
+        </div>
+      </div>
+      <div class="col-md-3">
+        <select name="jurisdiction" class="form-select" data-autosubmit>
+          <option value="">All Jurisdictions ({{ total_clients_count }})</option>
+          <option value="Mainland" {% if selected_jurisdiction == 'Mainland' %}selected{% endif %}>Mainland ({{ mainland_count }})</option>
+          <option value="Free Zone" {% if selected_jurisdiction == 'Free Zone' %}selected{% endif %}>Free Zone ({{ freezone_count }})</option>
+          <option value="Designated Free Zone" {% if selected_jurisdiction == 'Designated Free Zone' %}selected{% endif %}>Designated Free Zone</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="sort" class="form-select" data-autosubmit>
+          <option value="name_asc" {% if selected_sort == 'name_asc' %}selected{% endif %}>Sort: Name (A-Z)</option>
+          <option value="name_desc" {% if selected_sort == 'name_desc' %}selected{% endif %}>Sort: Name (Z-A)</option>
+          <option value="date_desc" {% if selected_sort == 'date_desc' %}selected{% endif %}>Sort: Newest First</option>
+          <option value="trn_asc" {% if selected_sort == 'trn_asc' %}selected{% endif %}>Sort: TRN</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="status" class="form-select" data-autosubmit>
+          <option value="">All Statuses</option>
+          <option value="Active" {% if selected_status == 'Active' %}selected{% endif %}>Active</option>
+          <option value="Under Audit" {% if selected_status == 'Under Audit' %}selected{% endif %}>Under Audit</option>
+          <option value="Archived" {% if selected_status == 'Archived' %}selected{% endif %}>Archived</option>
+          <option value="Inactive" {% if selected_status == 'Inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+      </div>
+      <div class="col-md-1 d-flex gap-1">
+        <button type="submit" class="btn btn-dark w-100 fw-semibold" title="Apply Filter"><i class="fa-solid fa-filter"></i></button>
+        {% if search_query or selected_jurisdiction or selected_status %}
+          <a href="{% url 'clients:list' %}" class="btn btn-outline-secondary" title="Reset Filters"><i class="fa-solid fa-rotate-left"></i></a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Clients Table -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 table-trackwise" id="clientsTable">
+      <thead>
+        <tr>
+          <th>Company Legal Name</th>
+          <th>Jurisdiction & Authority</th>
+          <th>15-digit TRN</th>
+          <th>Trade License #</th>
+          <th>Corporate Tax Status</th>
+          <th>Contact Person</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for client in clients %}
+          <tr>
+            <td>
+              <div class="fw-bold text-dark">
+                <a href="{% url 'clients:detail' client.pk %}" class="text-decoration-none text-dark hover-primary">
+                  {{ client.legal_name }}
+                </a>
+              </div>
+              {% if client.arabic_name %}
+                <small class="text-muted d-block font-sans" dir="rtl">{{ client.arabic_name }}</small>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge {% if client.jurisdiction == 'Free Zone' or client.jurisdiction == 'Designated Free Zone' %}badge-freezone{% else %}badge-mainland{% endif %}">
+                {{ client.jurisdiction }}
+              </span>
+              <small class="text-muted d-block mt-0.5">{{ client.licensing_authority }}</small>
+            </td>
+            <td>
+              {% if client.is_trn_pending or not client.has_valid_trn %}
+                <span class="badge bg-warning bg-opacity-25 text-dark border border-warning"><i class="fa-solid fa-clock-rotate-left me-1 text-warning"></i>{% if client.is_trn_pending %}TRN Pending{% else %}Not registered{% endif %}</span>
+              {% else %}
+                <span class="font-monospace fw-bold text-primary">{{ client.trn }}</span>
+              {% endif %}
+            </td>
+            <td class="font-monospace text-secondary small">{{ client.trade_license_no }}</td>
+            <td>
+              {% if client.qualifying_free_zone_person %}
+                <span class="badge bg-purple text-purple border" style="background-color: #f3e8ff; color: #6b21a8; border-color: #d8b4fe;">
+                  QFZP (0% Qualifying)
+                </span>
+              {% else %}
+                <span class="badge bg-light text-secondary border">Standard 9% CT</span>
+              {% endif %}
+            </td>
+            <td class="small">
+              <div class="fw-semibold text-dark">{{ client.contact_person }}</div>
+              <div class="text-muted">{{ client.phone }}</div>
+            </td>
+            <td>
+              {% if client.status == 'Active' %}
+                <span class="badge-status status-completed"><i class="fa-solid fa-circle-check"></i> Active</span>
+              {% elif client.status == 'Under Audit' %}
+                <span class="badge-status status-overdue"><i class="fa-solid fa-magnifying-glass-chart"></i> Under Audit</span>
+              {% elif client.status == 'Archived' %}
+                <span class="badge bg-secondary-subtle text-secondary border"><i class="fa-solid fa-box-archive"></i> Archived</span>
+              {% else %}
+                <span class="badge-status status-draft">{{ client.status }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm">
+                <a href="{% url 'clients:detail' client.pk %}" class="btn btn-outline-primary" title="View Profile">
+                  <i class="fa-solid fa-eye"></i>
+                </a>
+                {% if access.edit_clients %}
+                <a href="{% url 'clients:update' client.pk %}" class="btn btn-outline-secondary" title="Edit Client">
+                  <i class="fa-solid fa-pen-to-square"></i>
+                </a>
+                {% endif %}
+                {% if access.archive_clients %}
+
+                {% if client.status == 'Archived' %}
+                  <form method="post" action="{% url 'clients:restore' client.pk %}" class="d-inline" data-confirm="Restore {{ client.legal_name }} to the active registry?">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-success" title="Restore to Active">
+                      <i class="fa-solid fa-rotate-left"></i>
+                    </button>
+                  </form>
+                {% else %}
+                  <form method="post" action="{% url 'clients:archive' client.pk %}" class="d-inline" data-confirm="Archive {{ client.legal_name }}? All of its records are kept.">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-warning" title="Archive Client">
+                      <i class="fa-solid fa-box-archive"></i>
+                    </button>
+                  </form>
+                {% endif %}
+
+                {% endif %}
+                {% if access.delete_clients %}
+                <a href="{% url 'clients:delete' client.pk %}" class="btn btn-outline-danger" title="Delete Client Record">
+                  <i class="fa-solid fa-trash"></i>
+                </a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="8" class="text-center py-5 text-muted">
+              <i class="fa-solid fa-building-circle-exclamation fs-2 text-secondary mb-2 d-block"></i>
+              No UAE clients matching the filter criteria.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% include 'includes/_pagination.html' with extra_query=request.GET.urlencode %}
+
+{% endblock %}

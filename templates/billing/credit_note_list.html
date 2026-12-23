@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Credit notes{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div><h4 class="fw-bold mb-1">Tax credit notes</h4><p class="text-muted small mb-0">Issued from an invoice's page. Each has its own number in the {{ CREDIT_NOTE_PREFIX|default:"CN" }} sequence.</p></div>
+  <form method="get" class="d-flex gap-2"><input type="search" name="q" value="{{ request.GET.q }}" class="form-control form-control-sm" placeholder="Number, invoice or client"><button class="btn btn-sm btn-outline-secondary">Search</button></form>
+</div>
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 small">
+      <thead class="table-light"><tr><th>Number</th><th>Date</th><th>Client</th><th>Invoice</th><th>Reason</th><th class="text-end">Total (AED)</th></tr></thead>
+      <tbody>
+        {% for n in credit_notes %}
+          <tr><td><a href="{{ n.get_absolute_url }}" class="font-monospace">{{ n.number }}</a></td><td>{{ n.date|date:"d M Y" }}</td><td>{{ n.client.legal_name }}</td><td><a href="{{ n.invoice.get_absolute_url }}" class="font-monospace">{{ n.invoice.invoice_number }}</a></td><td>{{ n.reason|truncatechars:60 }}</td><td class="text-end font-monospace">{{ n.total_amount_aed|floatformat:2|intcomma }}</td></tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No credit notes.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'includes/_pagination.html' %}
+{% endblock %}

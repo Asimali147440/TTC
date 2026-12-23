@@ -1,0 +1,274 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if object %}Edit Client: {{ object.legal_name }}{% else %}Onboard UAE Client{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+        <div>
+          <h5 class="mb-0 fw-bold text-dark">
+            <i class="fa-solid fa-building text-primary me-2"></i>
+            {% if object %}Edit UAE Client Profile ({{ object.legal_name }}){% else %}Onboard New UAE Tax Client (KYC){% endif %}
+          </h5>
+          <small class="text-muted">Federal Tax Authority (FTA) Registration & Commercial License Details</small>
+        </div>
+        <a href="{% url 'clients:list' %}" class="btn btn-sm btn-outline-secondary">
+          <i class="fa-solid fa-arrow-left me-1"></i> Back to Registry
+        </a>
+      </div>
+
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {% csrf_token %}
+
+          {% if form.errors %}
+            <div class="alert alert-danger py-2 small mb-4">
+              <strong>Please correct the errors indicated below:</strong>
+              <ul class="mb-0 mt-1">
+                {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+                {% for field in form %}
+                  {% for error in field.errors %}
+                    <li>{{ field.label }}: {{ error }}</li>
+                  {% endfor %}
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-12"><h6 class="fw-bold text-primary border-bottom pb-2 mb-2">1. Commercial & Corporate Details</h6></div>
+
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Company Legal Name (English) *</label>
+              {{ form.legal_name }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Trade Name (DBA if different)</label>
+              {{ form.trade_name }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Arabic Legal Name (الاسم التجاري)</label>
+              {{ form.arabic_name }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Entity Type *</label>
+              {{ form.entity_type }}
+            </div>
+
+            <div class="col-12 mt-4"><h6 class="fw-bold text-primary border-bottom pb-2 mb-2">2. Licensing & UAE Tax Registrations</h6></div>
+
+            <div class="col-12 mb-2">
+              <div class="p-2.5 rounded-3 border border-warning border-opacity-50 bg-warning bg-opacity-10">
+                <div class="form-check d-flex align-items-center gap-2 mb-1">
+                  {{ form.is_trn_pending }}
+                  <label class="form-check-label small fw-bold text-dark cursor-pointer" for="{{ form.is_trn_pending.id_for_label }}">
+                    <i class="fa-solid fa-clock-rotate-left text-warning me-1"></i> New Company / FTA Tax Registration in Progress (TRN not yet issued by Govt)
+                  </label>
+                </div>
+                <div class="small text-secondary" style="font-size: 0.75rem;">
+                  Enable for newly formed entities where the tax registration application is currently being handled by your firm.
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">15-digit UAE TRN</label>
+              {{ form.trn }}
+              <div class="form-text small text-muted">15 digits starting with 100. Leave empty if the client is not VAT registered.</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Corporate Tax TRN</label>
+              {{ form.corporate_tax_trn }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Trade License Number *</label>
+              {{ form.trade_license_no }}
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Jurisdiction *</label>
+              {{ form.jurisdiction }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Licensing Authority *</label>
+              {{ form.licensing_authority }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Emirate *</label>
+              {{ form.emirate }}
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Financial Year End</label>
+              {{ form.fy_end_date }}
+            </div>
+            <div class="col-md-8 d-flex align-items-center gap-4 mt-3">
+              <div class="form-check p-2 rounded-2 border bg-light">
+                {{ form.is_vat_registered }}
+                <label class="form-check-label small fw-bold text-dark ms-1" for="{{ form.is_vat_registered.id_for_label }}">
+                  <i class="fa-solid fa-percent text-success me-1"></i> VAT Registered (5%)
+                </label>
+              </div>
+              <div class="form-check p-2 rounded-2 border bg-light">
+                {{ form.is_corporate_tax_registered }}
+                <label class="form-check-label small fw-bold text-dark ms-1" for="{{ form.is_corporate_tax_registered.id_for_label }}">
+                  <i class="fa-solid fa-scale-balanced text-primary me-1"></i> Corporate Tax Registered (9%)
+                </label>
+              </div>
+            </div>
+
+            <!-- Dynamic VAT Section (Triggered when VAT Registered is ticked) -->
+            <div class="col-12" id="vatDetailsPanel" style="display: none;">
+              <div class="card border border-success border-opacity-50 bg-success bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h6 class="fw-bold text-success mb-0">
+                    <i class="fa-solid fa-file-invoice-dollar me-2"></i>VAT 201 Scope, Dates & Action Plan (What you are going to do)
+                  </h6>
+                  <span class="badge bg-success">UAE VAT Law No. 8</span>
+                </div>
+                <p class="small text-muted mb-3">Provide specific client-tailored VAT filing dates and consultancy action items:</p>
+                <div class="row g-3">
+                  <div class="col-md-4">
+                    <label class="form-label small fw-semibold text-secondary">VAT Effective / Registration Date</label>
+                    {{ form.vat_effective_date }}
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label small fw-semibold text-secondary">VAT Return Filing Frequency</label>
+                    {{ form.vat_filing_frequency }}
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label small fw-semibold text-secondary">First Filing Due Date (28th)</label>
+                    {{ form.vat_first_due_date }}
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label small fw-semibold text-secondary">Next VAT Period Starts</label>
+                    {{ form.vat_next_period_start }}
+                    <div class="form-text small">Returns are created automatically from this date.</div>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small fw-semibold text-secondary">Scope of Services & Action Plan (What we are doing for this client)</label>
+                    {{ form.vat_scope_of_work }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Dynamic Corporate Tax Section (Triggered when Corporate Tax is ticked) -->
+            <div class="col-12" id="ctDetailsPanel" style="display: none;">
+              <div class="card border border-primary border-opacity-50 bg-primary bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h6 class="fw-bold text-primary mb-0">
+                    <i class="fa-solid fa-landmark me-2"></i>Corporate Tax Strategy, Periods & Dates (Federal Decree-Law No. 47)
+                  </h6>
+                  <span class="badge bg-primary">CT 001 Compliance</span>
+                </div>
+                <p class="small text-muted mb-3">Specify what you are going to do for Corporate Tax and the exact statutory deadlines:</p>
+                <div class="row g-3">
+                  <div class="col-md-3">
+                    <label class="form-label small fw-semibold text-secondary">First Taxable Period Start</label>
+                    {{ form.ct_period_start }}
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small fw-semibold text-secondary">First Taxable Period End</label>
+                    {{ form.ct_period_end }}
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small fw-semibold text-secondary">Statutory Return Due Date</label>
+                    {{ form.ct_statutory_due_date }}
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small fw-semibold text-secondary">Applicable Tax Treatment / Rate</label>
+                    {{ form.ct_tax_rate }}
+                  </div>
+                  <div class="col-12">
+                    <div class="form-check">
+                      {{ form.qualifying_free_zone_person }}
+                      <label class="form-check-label small fw-semibold text-purple" for="{{ form.qualifying_free_zone_person.id_for_label }}">
+                        Qualifying Free Zone Person (QFZP) – 0% CT on Qualifying Income
+                      </label>
+                    </div>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small fw-semibold text-secondary">Corporate Tax Scope & Plan (What we are doing for this client)</label>
+                    {{ form.ct_scope_of_work }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 mt-4"><h6 class="fw-bold text-primary border-bottom pb-2 mb-2">E-invoicing Readiness</h6></div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Revenue Band (sets the deadlines)</label>
+              {{ form.einvoicing_band }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Accredited Service Provider</label>
+              {{ form.einvoicing_asp }}
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-semibold text-secondary">ASP Appointed On</label>
+              {{ form.einvoicing_asp_appointed_on }}
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-semibold text-secondary">Live On</label>
+              {{ form.einvoicing_live_on }}
+            </div>
+
+            <div class="col-12 mt-4"><h6 class="fw-bold text-primary border-bottom pb-2 mb-2">3. Primary Contact & Office Address</h6></div>
+
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Contact Person *</label>
+              {{ form.contact_person }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Phone Number (+971) *</label>
+              {{ form.phone }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Email Address *</label>
+              {{ form.email }}
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold text-secondary">Physical / Warehouse Address in UAE *</label>
+              {{ form.physical_address }}
+            </div>
+
+            <div class="col-12 mt-4"><h6 class="fw-bold text-primary border-bottom pb-2 mb-2">4. Practice Management & Notes</h6></div>
+
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Assigned Consultant</label>
+              {{ form.assigned_consultant }}
+              {% if form.assigned_consultant.field.disabled %}<div class="form-text small">Only a Partner or Admin can reassign clients.</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Team (other staff with access)</label>
+              {{ form.team }}
+              <div class="form-text small">Hold Ctrl (Windows) or Cmd (Mac) to pick several.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Client Status</label>
+              {{ form.status }}
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold text-secondary">Consultancy Notes</label>
+              {{ form.notes }}
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center">
+            <a href="{% url 'clients:list' %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4 fw-semibold shadow-sm">
+              <i class="fa-solid fa-check me-1"></i> Save Client Profile
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+{% endblock %}

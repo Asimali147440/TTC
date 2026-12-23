@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% load static humanize %}
+
+{% block title %}VAT 201 Returns{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1 text-dark">UAE VAT 201 Compliance Dashboard</h4>
+    <p class="text-muted small mb-0">Track quarterly and monthly VAT declarations, output tax (5%), and EmaraTax ARN filings</p>
+  </div>
+  {% if access.prepare_returns %}<a href="{% url 'vat:create' %}" class="btn btn-primary d-flex align-items-center gap-1.5 shadow-sm">
+    <i class="fa-solid fa-plus"></i>
+    <span>Record VAT 201 Return</span>
+  </a>{% endif %}
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small text-uppercase fw-semibold">Pending Declarations</span>
+          <h3 class="fw-bold text-warning mb-0 mt-1">{{ pending_count }}</h3>
+          <small class="{% if overdue_count %}text-danger fw-semibold{% else %}text-muted{% endif %}">{{ overdue_count }} past the due date</small>
+        </div>
+        <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+          <i class="fa-solid fa-clock"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small text-uppercase fw-semibold">Filed on EmaraTax</span>
+          <h3 class="fw-bold text-success mb-0 mt-1">{{ filed_count }}</h3>
+          <small class="text-success fw-semibold"><i class="fa-solid fa-circle-check"></i> Compliant with FTA</small>
+        </div>
+        <div class="stat-icon bg-success bg-opacity-10 text-success">
+          <i class="fa-solid fa-file-circle-check"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small text-uppercase fw-semibold">Net VAT on Open Returns</span>
+          <h3 class="fw-bold text-dark mb-0 mt-1">AED {{ total_net_vat_aed|floatformat:2|intcomma }}</h3>
+          <small class="text-muted">Returns not yet filed</small>
+        </div>
+        <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+          <i class="fa-solid fa-percent"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Table Card -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+  <div class="card-header bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
+    <h6 class="fw-bold mb-0 text-dark">VAT 201 Filings Ledger</h6>
+    <div class="d-flex gap-2">
+      <a href="?status=Pending" class="btn btn-sm btn-outline-warning {% if selected_status == 'Pending' %}active{% endif %}">Pending</a>
+      <a href="?status=Filed (EmaraTax)" class="btn btn-sm btn-outline-success {% if selected_status == 'Filed (EmaraTax)' %}active{% endif %}">Filed</a>
+      <a href="{% url 'vat:dashboard' %}" class="btn btn-sm btn-outline-secondary">All</a>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 table-trackwise">
+      <thead>
+        <tr>
+          <th>Client & 15-digit TRN</th>
+          <th>Tax Period</th>
+          <th>Due Date</th>
+          <th>Standard Supplies (5%)</th>
+          <th>Output VAT</th>
+          <th>Recoverable VAT</th>
+          <th>Net VAT Payable (AED)</th>
+          <th>Filing Status</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ret in vat_returns %}
+          <tr>
+            <td>
+              <div class="fw-bold text-dark">{{ ret.client.legal_name }}</div>
+              <small class="font-monospace text-primary fw-semibold">TRN: {{ ret.client.trn }}</small>
+            </td>
+            <td class="fw-semibold small"><a href="{% url 'vat:detail' ret.pk %}">{{ ret.tax_period }}</a></td>
+            <td class="small fw-semibold {% if not ret.is_filed and ret.due_date < today %}text-danger{% else %}text-dark{% endif %}">{{ ret.due_date|date:"d M Y" }}{% if not ret.is_filed and ret.due_date < today %}<div class="small">Overdue</div>{% endif %}</td>
+            <td class="font-monospace small">AED {{ ret.standard_rated_supplies_aed|floatformat:2|intcomma }}</td>
+            <td class="font-monospace small">AED {{ ret.total_output_vat_aed|floatformat:2|intcomma }}</td>
+            <td class="font-monospace small">AED {{ ret.total_input_vat_aed|floatformat:2|intcomma }}</td>
+            <td class="font-monospace fw-bold text-dark">AED {{ ret.net_vat_due_aed|floatformat:2|intcomma }}</td>
+            <td>
+              {% if ret.status == 'Filed (EmaraTax)' %}
+                <span class="badge-status status-completed"><i class="fa-solid fa-circle-check"></i> {{ ret.status }}</span>
+                {% if ret.emara_tax_arn %}<div class="text-muted font-monospace mt-0.5" style="font-size: 0.65rem;">ARN: {{ ret.emara_tax_arn }}</div>{% endif %}
+              {% elif ret.status == 'Draft Prepared' %}
+                <span class="badge-status status-draft"><i class="fa-solid fa-file-pen"></i> Draft</span>
+              {% else %}
+                <span class="badge-status status-pending"><i class="fa-solid fa-clock"></i> {{ ret.status }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <a href="{% url 'vat:detail' ret.pk %}" class="btn btn-sm btn-outline-secondary" title="View Return"><i class="fa-solid fa-eye"></i></a>
+              {% if access.prepare_returns and not ret.is_filed %}
+              <a href="{% url 'vat:update' ret.pk %}" class="btn btn-sm btn-outline-primary" title="Edit Return"><i class="fa-solid fa-pen-to-square"></i></a>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="9" class="text-center py-5 text-muted">
+              No VAT 201 return records found.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'includes/_pagination.html' with extra_query=request.GET.urlencode %}
+{% endblock %}

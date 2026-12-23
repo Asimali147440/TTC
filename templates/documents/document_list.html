@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+{% load static humanize %}
+
+{% block title %}Document Vault{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1 text-dark">Client Document Vault</h4>
+    <p class="text-muted small mb-0">Secure repository for UAE Commercial Licenses, MoA, FTA Tax Certificates, and Audited Statements</p>
+  </div>
+  <button type="button" class="btn btn-primary d-flex align-items-center gap-1.5 shadow-sm" data-bs-toggle="modal" data-bs-target="#uploadDocModal">
+    <i class="fa-solid fa-cloud-arrow-up"></i>
+    <span>Upload Document</span>
+  </button>
+</div>
+
+<!-- Category Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+      <div class="d-flex align-items-center gap-3">
+        <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+          <i class="fa-solid fa-building-circle-check"></i>
+        </div>
+        <div>
+          <h6 class="fw-bold text-dark mb-0">Trade Licenses</h6>
+          <small class="text-muted">Mainland & FZ Renewals</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+      <div class="d-flex align-items-center gap-3">
+        <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+          <i class="fa-solid fa-certificate"></i>
+        </div>
+        <div>
+          <h6 class="fw-bold text-dark mb-0">VAT Certificates</h6>
+          <small class="text-muted">15-digit TRN Records</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+      <div class="d-flex align-items-center gap-3">
+        <div class="stat-icon bg-purple bg-opacity-10 text-purple" style="color: #7e22ce;">
+          <i class="fa-solid fa-file-shield"></i>
+        </div>
+        <div>
+          <h6 class="fw-bold text-dark mb-0">Corporate Tax Reg.</h6>
+          <small class="text-muted">FTA EmaraTax Approvals</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+      <div class="d-flex align-items-center gap-3">
+        <div class="stat-icon bg-success bg-opacity-10 text-success">
+          <i class="fa-solid fa-file-invoice-dollar"></i>
+        </div>
+        <div>
+          <h6 class="fw-bold text-dark mb-0">Audited Financials</h6>
+          <small class="text-muted">Balance Sheets & P&L</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Documents Table -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 table-trackwise">
+      <thead>
+        <tr>
+          <th>Document Title</th>
+          <th>Client Legal Name</th>
+          <th>Category</th>
+          <th>Financial Year</th>
+          <th>Uploaded By</th>
+          <th>Upload Date</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for doc in documents %}
+          <tr>
+            <td class="fw-bold text-dark">
+              <i class="fa-regular fa-file-pdf text-danger me-2 fs-5"></i>
+              {{ doc.title }}
+            </td>
+            <td>
+              <div class="fw-semibold text-dark">{{ doc.client.legal_name }}</div>
+              {% if doc.original_filename %}<small class="text-muted d-block">{{ doc.original_filename }}{% if doc.file_size %} · {{ doc.file_size|filesizeformat }}{% endif %}</small>{% endif %}
+            </td>
+            <td>
+              <span class="badge bg-light text-secondary border">{{ doc.category }}</span>
+            </td>
+            <td class="small fw-semibold text-secondary">{{ doc.financial_year }}</td>
+            <td class="small text-muted">{% firstof doc.uploaded_by.get_full_name doc.uploaded_by.username "System" %}</td>
+            <td class="small text-muted">{{ doc.uploaded_at|date:"d M Y, H:i" }}</td>
+            <td class="text-end">
+              {% if doc.document_file %}
+                <a href="{% url 'documents:download' doc.pk %}" class="btn btn-sm btn-outline-primary" title="Download (logged)">
+                  <i class="fa-solid fa-download"></i>
+                </a>
+              {% else %}
+                <button type="button" class="btn btn-sm btn-light border text-muted" title="No file attached" disabled>
+                  <i class="fa-solid fa-lock"></i>
+                </button>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="7" class="text-center py-5 text-muted">
+              No client documents uploaded yet.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Upload Modal -->
+<div class="modal fade" id="uploadDocModal"{% if upload_form.errors %} data-open-on-load{% endif %} tabindex="-1" aria-labelledby="uploadDocModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header border-bottom py-3">
+        <h5 class="modal-title fw-bold text-dark" id="uploadDocModalLabel">
+          <i class="fa-solid fa-cloud-arrow-up text-primary me-2"></i>Upload Client Document
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form action="{% url 'documents:upload' %}" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="modal-body p-4">
+          {% if upload_form.errors %}
+            <div class="alert alert-danger small"><ul class="mb-0">{% for field in upload_form %}{% for e in field.errors %}<li>{{ field.label }}: {{ e }}</li>{% endfor %}{% endfor %}{% for e in upload_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+          {% endif %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary">Client *</label>
+            {{ upload_form.client }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary">Document Title *</label>
+            {{ upload_form.title }}
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label small fw-semibold text-secondary">Category *</label>
+              {{ upload_form.category }}
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold text-secondary">Financial Year *</label>
+              {{ upload_form.financial_year }}
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary">File *</label>
+            {{ upload_form.document_file }}
+            <div class="form-text small">{{ upload_form.document_file.help_text }}</div>
+          </div>
+          <div>
+            <label class="form-label small fw-semibold text-secondary">Notes / Comments</label>
+            {{ upload_form.description }}
+          </div>
+        </div>
+        <div class="modal-footer border-top py-2">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary px-4 fw-semibold">Upload File</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% include 'includes/_pagination.html' with extra_query=request.GET.urlencode %}
+{% endblock %}

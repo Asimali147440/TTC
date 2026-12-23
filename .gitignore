@@ -1,0 +1,14 @@
+.env
+*.sqlite3
+media/
+staticfiles/
+venv/
+.venv/
+__pycache__/
+*.pyc
+.coverage
+htmlcov/
+# v3: never commit or bake in backups and data exports (confidential)
+backups/
+trackwise-export-*.zip
+*.dump

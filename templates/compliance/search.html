@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<h4 class="fw-bold mb-3">Search</h4>
+<form method="get" class="mb-4" role="search">
+  <div class="input-group input-group-lg">
+    <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass"></i></span>
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Client, TRN, licence, invoice number, tax period, document…" autofocus>
+    <button class="btn btn-primary">Search</button>
+  </div>
+</form>
+{% if q and not groups %}<p class="text-muted">Nothing found for “{{ q }}”.</p>{% endif %}
+{% if groups %}<p class="small text-muted">{{ count }} result{{ count|pluralize }} for “{{ q }}”</p>{% endif %}
+<div class="row g-4">
+  {% for title, rows in groups %}
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card-header bg-white py-3"><h6 class="mb-0 fw-bold">{{ title }}</h6></div>
+        <ul class="list-group list-group-flush small">
+          {% for name, detail, url in rows %}
+            <li class="list-group-item d-flex justify-content-between"><a href="{{ url }}">{{ name }}</a><span class="text-muted">{{ detail }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

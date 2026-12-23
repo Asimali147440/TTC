@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Tax Invoice {{ invoice.invoice_number }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+      <a href="{% url 'billing:invoice_detail' invoice.pk %}" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left me-1"></i> Back</a>
+      {% if firm_ready %}<button type="button" data-action="print" class="btn btn-primary shadow-sm"><i class="fa-solid fa-print me-1"></i> Print tax invoice</button>{% endif %}
+    </div>
+
+    {% if not firm_ready %}
+      <div class="alert alert-danger">
+        <h6 class="fw-bold">This tax invoice cannot be printed yet</h6>
+        A tax invoice must show the supplier's name, address and 15-digit TRN. Ask your administrator to set
+        <code>FIRM_NAME</code>, <code>FIRM_ADDRESS</code> and <code>FIRM_TRN</code> in the environment.
+      </div>
+    {% else %}
+    <div class="card border-0 shadow rounded-4 p-5 bg-white">
+      {% if invoice.status == 'Cancelled' %}<div class="alert alert-secondary text-center fw-bold">CANCELLED – not valid for payment</div>{% endif %}
+      <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <h2 class="fw-bold text-dark mb-0">TAX INVOICE</h2>
+            <span class="fs-4 fw-bold text-secondary" dir="rtl">فاتورة ضريبية</span>
+          </div>
+        </div>
+        <div class="text-end small">
+          <h5 class="fw-bold text-primary font-monospace mb-1">{{ invoice.invoice_number }}</h5>
+          <div class="text-muted">Date of issue: <strong class="text-dark">{{ invoice.date|date:"d F Y" }}</strong></div>
+          {% if invoice.supply_date and invoice.supply_date != invoice.date %}<div class="text-muted">Date of supply: <strong class="text-dark">{{ invoice.supply_date|date:"d F Y" }}</strong></div>{% endif %}
+          <div class="text-muted">Due date: <strong class="text-dark">{{ invoice.due_date|date:"d F Y" }}</strong></div>
+        </div>
+      </div>
+
+      <div class="row g-4 mb-4">
+        <div class="col-6">
+          <div class="p-3 bg-light rounded-3 border h-100">
+            <span class="small text-uppercase fw-bold text-secondary d-block mb-1">Supplier (المورّد)</span>
+            <h6 class="fw-bold text-dark mb-1">{{ FIRM_NAME }}</h6>
+            <div class="small text-muted mb-1">{{ FIRM_ADDRESS }}</div>
+            <div class="small font-monospace fw-bold text-primary">TRN: {{ FIRM_TRN }}</div>
+            {% if FIRM_TRADE_LICENSE %}<div class="small text-muted">Licence: {{ FIRM_TRADE_LICENSE }}{% if FIRM_LICENSING_AUTHORITY %} ({{ FIRM_LICENSING_AUTHORITY }}){% endif %}</div>{% endif %}
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="p-3 bg-light rounded-3 border h-100">
+            <span class="small text-uppercase fw-bold text-secondary d-block mb-1">Recipient (العميل)</span>
+            <h6 class="fw-bold text-dark mb-1">{{ invoice.client.legal_name }}</h6>
+            <div class="small text-muted mb-1">{{ invoice.client.physical_address }}</div>
+            {% if invoice.client.is_vat_registered and invoice.client.has_valid_trn %}<div class="small font-monospace fw-bold text-primary">TRN: {{ invoice.client.trn }}</div>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="table-responsive mb-4">
+        <table class="table table-bordered align-middle small">
+          <thead class="table-light text-uppercase text-secondary">
+            <tr><th>Description</th><th class="text-center">Qty</th><th class="text-end">Unit price (AED)</th><th class="text-center">VAT rate</th><th class="text-end">VAT (AED)</th><th class="text-end">Total (AED)</th></tr>
+          </thead>
+          <tbody>
+            {% for item in invoice.items.all %}
+              <tr>
+                <td>{{ item.description }}{% if item.vat_category != 'standard' %}<div class="text-muted">{{ item.get_vat_category_display }}</div>{% endif %}</td>
+                <td class="text-center">{{ item.quantity|floatformat:-2 }}</td>
+                <td class="text-end font-monospace">{{ item.unit_price_aed|floatformat:2|intcomma }}</td>
+                <td class="text-center">{{ item.vat_rate_percent }}%</td>
+                <td class="text-end font-monospace">{{ item.vat_amount_aed|floatformat:2|intcomma }}</td>
+                <td class="text-end font-monospace fw-bold">{{ item.total_amount_aed|floatformat:2|intcomma }}</td>
+              </tr>
+            {% empty %}
+              <tr><td>Professional tax services</td><td class="text-center">1</td><td class="text-end font-monospace">{{ invoice.subtotal_aed|floatformat:2|intcomma }}</td><td class="text-center">{{ VAT_RATE_PERCENT }}%</td><td class="text-end font-monospace">{{ invoice.vat_amount_aed|floatformat:2|intcomma }}</td><td class="text-end font-monospace fw-bold">{{ invoice.total_amount_aed|floatformat:2|intcomma }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="row align-items-end mb-4">
+        <div class="col-7">
+          {% if FIRM_IBAN %}
+          <div class="p-3 bg-light rounded-3 border small">
+            <h6 class="fw-bold mb-1">Payment instructions</h6>
+            {% if FIRM_BANK_NAME %}<div>Bank: <strong>{{ FIRM_BANK_NAME }}</strong></div>{% endif %}
+            <div>Account name: <strong>{{ FIRM_BANK_ACCOUNT_NAME|default:FIRM_NAME }}</strong></div>
+            <div>IBAN: <strong class="font-monospace">{{ FIRM_IBAN }}</strong></div>
+            {% if invoice.notes %}<div class="mt-2 text-muted">{{ invoice.notes }}</div>{% endif %}
+          </div>
+          {% elif invoice.notes %}<div class="small text-muted">{{ invoice.notes }}</div>{% endif %}
+        </div>
+        <div class="col-5">
+          <div class="p-3 bg-light rounded-3 border font-monospace">
+            <div class="d-flex justify-content-between mb-1 small text-secondary"><span>Excl. VAT:</span><span>AED {{ invoice.subtotal_aed|floatformat:2|intcomma }}</span></div>
+            <div class="d-flex justify-content-between mb-1 small text-secondary"><span>VAT:</span><span>AED {{ invoice.vat_amount_aed|floatformat:2|intcomma }}</span></div>
+            <hr class="my-2">
+            <div class="d-flex justify-content-between fw-bold text-dark"><span>Total payable:</span><span class="text-primary">AED {{ invoice.total_amount_aed|floatformat:2|intcomma }}</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="text-center pt-4 border-top text-muted small">All amounts in UAE Dirham (AED). {{ FIRM_NAME }}{% if FIRM_EMAIL %} · {{ FIRM_EMAIL }}{% endif %}{% if FIRM_PHONE %} · {{ FIRM_PHONE }}{% endif %}</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

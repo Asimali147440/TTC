@@ -1,0 +1,92 @@
+# Render Blueprint for Trackwise Tax Consultant UAE (version 3)
+# One click creates: the web app, a PostgreSQL database, a disk for client documents,
+# and a daily job (deadline reminders, returns for new tax periods, recurring invoices).
+# After the first deploy, fill in the values marked "sync: false" in the Render dashboard
+# (Environment group "trackwise-settings"). HOSTING.md walks through every step.
+envVarGroups:
+  - name: trackwise-settings
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: TRUSTED_PROXY_COUNT
+        value: "1"
+      # Your address, e.g. https://tax.yourfirm.ae (or the onrender.com address). Used in emails and calendar links.
+      - key: SITE_URL
+        sync: false
+      # Firm details printed on tax invoices and credit notes
+      - key: FIRM_NAME
+        sync: false
+      - key: FIRM_TRN
+        sync: false
+      - key: FIRM_ADDRESS
+        sync: false
+      - key: FIRM_EMAIL
+        sync: false
+      - key: FIRM_PHONE
+        sync: false
+      - key: FIRM_BANK_NAME
+        sync: false
+      - key: FIRM_BANK_ACCOUNT_NAME
+        sync: false
+      - key: FIRM_IBAN
+        sync: false
+      # Outgoing email (staff invitations, password resets, daily reminders)
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+
+services:
+  - type: web
+    name: trackwise-tax-consultant-uae
+    runtime: python
+    region: frankfurt   # Render has no UAE region; see HOSTING.md on where client data is stored
+    plan: starter
+    buildCommand: "./build.sh"
+    preDeployCommand: "python manage.py migrate --noinput && python manage.py populate_history --auto"
+    startCommand: "gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60"
+    healthCheckPath: /healthz/
+    disk:
+      name: trackwise-documents
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - fromGroup: trackwise-settings
+      - key: DATABASE_URL
+        fromDatabase:
+          name: trackwise-uae-postgres
+          property: connectionString
+      - key: MEDIA_ROOT
+        value: /var/data/media
+
+  - type: cron
+    name: trackwise-daily-jobs
+    runtime: python
+    region: frankfurt
+    plan: starter
+    schedule: "0 3 * * *"   # 03:00 UTC = 07:00 in the UAE
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python manage.py daily_jobs"
+    envVars:
+      - fromGroup: trackwise-settings
+      - key: DATABASE_URL
+        fromDatabase:
+          name: trackwise-uae-postgres
+          property: connectionString
+
+databases:
+  - name: trackwise-uae-postgres
+    region: frankfurt
+    plan: basic-256mb
+    databaseName: trackwise_uae_db
+    user: trackwise_admin

@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Record VAT 201 Return{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+        <div>
+          <h5 class="mb-0 fw-bold text-dark">
+            <i class="fa-solid fa-percent text-primary me-2"></i>
+            {% if object %}Edit VAT 201 Return ({{ object.client.legal_name }}){% else %}Record New UAE VAT 201 Declaration{% endif %}
+          </h5>
+          <small class="text-muted">Federal Decree-Law No. 8 of 2017 on Value Added Tax</small>
+        </div>
+        <a href="{% url 'vat:dashboard' %}" class="btn btn-sm btn-outline-secondary">
+          <i class="fa-solid fa-arrow-left me-1"></i> Back to VAT Dashboard
+        </a>
+      </div>
+
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.errors %}
+            <div class="alert alert-danger py-2 small mb-4">
+              <strong>Please correct the following:</strong>
+              <ul class="mb-0 mt-1">
+                {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+                {% for field in form %}{% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-12"><h6 class="fw-bold text-primary border-bottom pb-2 mb-2">1. Filing Period & Client Profile</h6></div>
+
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Tax Client *</label>
+              {{ form.client }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Tax Period Label *</label>
+              {{ form.tax_period }}
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Period Start Date *</label>
+              {{ form.period_start }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Period End Date *</label>
+              {{ form.period_end }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Due Date</label>
+              {{ form.due_date }}
+              <div class="form-text small text-muted">Leave empty: 28 days after the period end.</div>
+            </div>
+
+            <div class="col-12 mt-4"><h6 class="fw-bold text-primary border-bottom pb-2 mb-2">2. Standard-rated supplies by emirate (Box 1a – 1g)</h6>
+              <div class="small text-muted">Enter the amount excluding VAT. The system works out {{ VAT_RATE_PERCENT }}% VAT for each line.</div></div>
+            {% for box, name, field in form.emirate_fields %}
+              <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold text-secondary" for="{{ field.id_for_label }}">{{ box }} {{ name }}</label>
+                {{ field }}
+              </div>
+            {% endfor %}
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold text-secondary">Box 1 VAT ({{ VAT_RATE_PERCENT }}%)</label>
+              <input type="text" class="form-control font-monospace bg-light" readonly data-vat-preview="[name^=box1_]" value="{{ form.instance.standard_rated_vat_aed|default:'0.00' }}">
+            </div>
+
+            <div class="col-12 mt-4"><h6 class="fw-bold text-primary border-bottom pb-2 mb-2">3. Other outputs (Box 2 – 7)</h6></div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary" for="id_tourist_refunds_aed">2 Tax refunds to tourists (AED)</label>
+              {{ form.tourist_refunds_aed }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary" for="id_reverse_charge_supplies_aed">3 Supplies subject to reverse charge (AED)</label>
+              {{ form.reverse_charge_supplies_aed }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary" for="id_zero_rated_supplies_aed">4 Zero-rated supplies (AED)</label>
+              {{ form.zero_rated_supplies_aed }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary" for="id_exempt_supplies_aed">5 Exempt supplies (AED)</label>
+              {{ form.exempt_supplies_aed }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary" for="id_imports_aed">6 Goods imported into the UAE (AED)</label>
+              {{ form.imports_aed }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary" for="id_import_adjustments_aed">7 Adjustments to imports, ± (AED)</label>
+              {{ form.import_adjustments_aed }}
+            </div>
+
+            <div class="col-12 mt-4"><h6 class="fw-bold text-primary border-bottom pb-2 mb-2">4. Expenses and input tax (Box 9 – 10)</h6></div>
+
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Standard Rated Expenses (AED)</label>
+              {{ form.standard_rated_expenses_aed }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Recoverable Input VAT on Expenses (AED)</label>
+              {{ form.recoverable_input_vat_aed }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Reverse-charge and import VAT recoverable (%)</label>
+              {{ form.reverse_charge_recoverable_percent }}
+              <div class="form-text small text-muted">Box 10. 100% for a fully taxable business; lower if part of the business makes exempt supplies.</div>
+            </div>
+
+            <div class="col-12 mt-4"><h6 class="fw-bold text-primary border-bottom pb-2 mb-2">5. FTA EmaraTax status and references</h6></div>
+
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Filing Status</label>
+              {{ form.status }}
+              {% if not access.approve_returns %}<div class="form-text small text-muted">A Tax Partner approves and files.</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">EmaraTax ARN Number</label>
+              {{ form.emara_tax_arn }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary">Prepared By</label>
+              <input type="text" class="form-control bg-light" readonly value="{% firstof form.instance.prepared_by.get_full_name form.instance.prepared_by.username user.get_full_name user.username %}">
+              <div class="form-text small text-muted">Recorded automatically.</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold text-secondary">Filing Notes / Reconciliations</label>
+              {{ form.notes }}
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center">
+            <a href="{% if object %}{% url 'vat:detail' object.pk %}{% else %}{% url 'vat:dashboard' %}{% endif %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4 fw-semibold shadow-sm">
+              <i class="fa-solid fa-check me-1"></i> Save VAT 201 Record
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

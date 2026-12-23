@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Statement – {{ client.legal_name }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+      <a href="{% url 'billing:statement' client.pk %}?from={{ start|date:'Y-m-d' }}&amp;to={{ end|date:'Y-m-d' }}" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left me-1"></i> Back</a>
+      <button type="button" data-action="print" class="btn btn-primary"><i class="fa-solid fa-print me-1"></i> Print / save as PDF</button>
+    </div>
+    <div class="card border-0 shadow rounded-4 p-5 bg-white">
+      <div class="d-flex justify-content-between border-bottom pb-3 mb-4">
+        <div><h3 class="fw-bold mb-0">STATEMENT OF ACCOUNT</h3><div class="small text-muted">{{ start|date:"d M Y" }} – {{ end|date:"d M Y" }}</div></div>
+        <div class="text-end small">{% if FIRM_NAME %}<div class="fw-bold">{{ FIRM_NAME }}</div><div class="text-muted">{{ FIRM_ADDRESS }}</div>{% if FIRM_TRN %}<div class="font-monospace">TRN {{ FIRM_TRN }}</div>{% endif %}{% endif %}</div>
+      </div>
+      <div class="mb-4 small"><span class="text-muted">To</span><div class="fw-bold">{{ client.legal_name }}</div><div class="text-muted">{{ client.physical_address }}</div>{% if client.has_valid_trn %}<div class="font-monospace">TRN {{ client.trn }}</div>{% endif %}</div>
+      {% include 'billing/_statement_body.html' %}
+      {% if FIRM_IBAN %}<div class="small mt-4 p-3 bg-light border rounded-3">Please pay to {{ FIRM_BANK_ACCOUNT_NAME|default:FIRM_NAME }}{% if FIRM_BANK_NAME %}, {{ FIRM_BANK_NAME }}{% endif %}, IBAN <span class="font-monospace">{{ FIRM_IBAN }}</span>.</div>{% endif %}
+      <div class="text-center pt-4 mt-4 border-top text-muted small">Produced {{ today|date:"d M Y" }}. All amounts in UAE Dirham (AED).</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

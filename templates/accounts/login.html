@@ -1,0 +1,51 @@
+{% extends 'base_bare.html' %}
+{% block title %}Sign in{% endblock %}
+{% block bare_content %}
+<div class="w-100" style="max-width: 480px;">
+  <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+    <div class="p-4 text-center text-white" style="background-color: #0f172a;">
+      <div class="d-inline-flex align-items-center justify-content-center bg-primary text-white rounded-3 mb-3 shadow" style="width: 52px; height: 52px;">
+        <i class="fa-solid fa-landmark fs-3"></i>
+      </div>
+      <h3 class="fw-bold mb-1">{{ FIRM_DISPLAY_NAME }}</h3>
+      <p class="text-info small text-uppercase fw-semibold mb-0" style="letter-spacing: 0.08em; font-size: 0.75rem;">UAE tax practice portal</p>
+    </div>
+    <div class="card-body p-4 p-md-5 bg-white">
+      <h5 class="fw-bold text-dark mb-1">Sign in</h5>
+      <p class="text-muted small mb-3">Authorised staff only. All access is logged.</p>
+      {% if request.GET.imported %}
+        <div class="alert alert-success py-2 small">Data imported. Sign in with your username and password from the previous installation.</div>
+      {% endif %}
+      <form method="post" action="{% url 'accounts:login' %}" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2 small d-flex align-items-center gap-2 mb-3" role="alert">
+            <i class="fa-solid fa-triangle-exclamation"></i><div>{{ form.non_field_errors.0 }}</div>
+          </div>
+        {% endif %}
+        <div class="mb-3">
+          <label for="{{ form.username.id_for_label }}" class="form-label small fw-semibold text-secondary">Username or email</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0 text-muted"><i class="fa-regular fa-user"></i></span>
+            {{ form.username }}
+          </div>
+        </div>
+        <div class="mb-4">
+          <label for="{{ form.password.id_for_label }}" class="form-label small fw-semibold text-secondary">Password</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0 text-muted"><i class="fa-solid fa-lock"></i></span>
+            {{ form.password }}
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold py-2 shadow-sm">Sign in <i class="fa-solid fa-arrow-right-to-bracket ms-1"></i></button>
+      </form>
+      <div class="mt-4 pt-3 border-top text-center text-muted small">
+        <i class="fa-solid fa-shield-halved text-success me-1"></i>
+        Repeated failed attempts lock the account for a short time.
+        <div class="mt-2"><a href="{% url 'accounts:password_reset' %}">Forgot your password?</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

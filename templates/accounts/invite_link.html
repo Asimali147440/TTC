@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Invitation link{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4">
+        <h5 class="fw-bold"><i class="fa-solid fa-paper-plane text-primary me-2"></i>Set-password link for {{ invitee.get_full_name|default:invitee.username }}</h5>
+        <p class="small text-muted">Email is not set up on this server, so send this link to {{ invitee.email }} yourself (for example by Teams or WhatsApp). It works once and expires in 3 days. It will not be shown again.</p>
+        <div class="input-group mb-3">
+          <input type="text" class="form-control font-monospace small" value="{{ link }}" readonly id="inviteLink">
+          <button class="btn btn-outline-primary" type="button" data-copy="#inviteLink"><i class="fa-regular fa-copy me-1"></i>Copy</button>
+        </div>
+        <p class="small mb-0">Username: <strong class="font-monospace">{{ invitee.username }}</strong>. To send invitations automatically, set <code>EMAIL_HOST</code> and related settings (see HOSTING.md).</p>
+        <a href="{% url 'accounts:user_list' %}" class="btn btn-primary mt-3">Done</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

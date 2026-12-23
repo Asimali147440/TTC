@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Invoice {{ invoice.invoice_number }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <a href="{% url 'billing:invoice_list' %}" class="small text-decoration-none"><i class="fa-solid fa-arrow-left me-1"></i>Tax invoices</a>
+    <h4 class="fw-bold mb-1 mt-1 font-monospace">{{ invoice.invoice_number }}</h4>
+    <div class="text-muted small"><a href="{% url 'clients:detail' invoice.client.pk %}">{{ invoice.client.legal_name }}</a> · issued {{ invoice.date|date:"d M Y" }} · due {{ invoice.due_date|date:"d M Y" }}</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    {% with st=invoice.display_status %}
+      <span class="badge fs-6 {% if st == 'Paid' %}bg-success{% elif st == 'Overdue' %}bg-danger{% elif st == 'Cancelled' or st == 'Credited' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">{{ st }}</span>
+    {% endwith %}
+    <a href="{% url 'billing:invoice_print' invoice.pk %}" class="btn btn-outline-primary"><i class="fa-solid fa-print me-1"></i>Print</a>
+    {% if access.manage_billing and not invoice.is_locked %}
+      <a href="{% url 'billing:invoice_update' invoice.pk %}" class="btn btn-outline-secondary"><i class="fa-solid fa-pen-to-square me-1"></i>Edit</a>
+    {% endif %}
+    {% if access.issue_credit_notes and can_credit %}
+      <a href="{% url 'billing:credit_note_create' invoice.pk %}" class="btn btn-outline-warning"><i class="fa-solid fa-rotate-left me-1"></i>Credit note</a>
+    {% endif %}
+    {% if access.manage_billing and invoice.balance_due_aed > 0 and invoice.status != 'Cancelled' %}
+      <a href="{% url 'billing:payment_record' %}?invoice={{ invoice.pk }}" class="btn btn-success"><i class="fa-solid fa-money-bill-transfer me-1"></i>Record payment</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if invoice.status == 'Cancelled' %}
+  <div class="alert alert-secondary small">Cancelled {{ invoice.cancelled_at|date:"d M Y" }}: {{ invoice.cancelled_reason }}</div>
+{% endif %}
+{% if invoice.refund_due_aed > 0 %}
+  <div class="alert alert-warning small"><i class="fa-solid fa-hand-holding-dollar me-1"></i>The client has paid AED {{ invoice.refund_due_aed|floatformat:2|intcomma }} more than is now owed after credit notes. Arrange a refund or agree to carry it forward.</div>
+{% endif %}
+{% if invoice.recurring %}
+  <div class="small text-muted mb-3"><i class="fa-solid fa-repeat me-1"></i>Issued automatically from the recurring invoice “{{ invoice.recurring.name }}”.</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0 small">
+          <thead class="table-light"><tr><th>Description</th><th class="text-center">Qty</th><th class="text-end">Unit price</th><th class="text-center">VAT</th><th class="text-end">VAT (AED)</th><th class="text-end">Total (AED)</th></tr></thead>
+          <tbody>
+            {% for item in invoice.items.all %}
+              <tr><td>{{ item.description }}</td><td class="text-center">{{ item.quantity|floatformat:-2 }}</td><td class="text-end font-monospace">{{ item.unit_price_aed|floatformat:2|intcomma }}</td><td class="text-center">{{ item.vat_rate_percent }}%</td><td class="text-end font-monospace">{{ item.vat_amount_aed|floatformat:2|intcomma }}</td><td class="text-end font-monospace">{{ item.total_amount_aed|floatformat:2|intcomma }}</td></tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-muted">No lines (invoice created before version 2).</td></tr>
+            {% endfor %}
+          </tbody>
+          <tfoot class="font-monospace">
+            <tr><td colspan="5" class="text-end">Subtotal</td><td class="text-end">{{ invoice.subtotal_aed|floatformat:2|intcomma }}</td></tr>
+            <tr><td colspan="5" class="text-end">VAT</td><td class="text-end">{{ invoice.vat_amount_aed|floatformat:2|intcomma }}</td></tr>
+            <tr class="fw-bold"><td colspan="5" class="text-end">Total</td><td class="text-end">{{ invoice.total_amount_aed|floatformat:2|intcomma }}</td></tr>
+            {% if invoice.credited_amount_aed %}<tr><td colspan="5" class="text-end">Credit notes</td><td class="text-end text-warning">−{{ invoice.credited_amount_aed|floatformat:2|intcomma }}</td></tr>{% endif %}
+            <tr><td colspan="5" class="text-end">Paid</td><td class="text-end text-success">{{ invoice.paid_amount_aed|floatformat:2|intcomma }}</td></tr>
+            <tr class="fw-bold"><td colspan="5" class="text-end">Balance due</td><td class="text-end text-danger">{{ invoice.balance_due_aed|floatformat:2|intcomma }}</td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+    {% include 'includes/_history.html' %}
+  </div>
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+      <div class="card-header bg-white py-3"><h6 class="mb-0 fw-bold">Payments</h6></div>
+      <ul class="list-group list-group-flush small">
+        {% for p in invoice.payments.all %}
+          <li class="list-group-item d-flex justify-content-between"><span>{{ p.payment_date|date:"d M Y" }} · {{ p.payment_method }}<div class="text-muted font-monospace">{{ p.reference_number }}</div></span><span class="font-monospace">AED {{ p.amount_aed|floatformat:2|intcomma }}</span></li>
+        {% empty %}<li class="list-group-item text-muted">No payments yet.</li>{% endfor %}
+      </ul>
+    </div>
+    {% if invoice.credit_notes.all %}
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+      <div class="card-header bg-white py-3"><h6 class="mb-0 fw-bold">Credit notes</h6></div>
+      <ul class="list-group list-group-flush small">
+        {% for n in invoice.credit_notes.all %}
+          <li class="list-group-item d-flex justify-content-between"><span><a href="{{ n.get_absolute_url }}" class="font-monospace">{{ n.number }}</a> · {{ n.date|date:"d M Y" }}<div class="text-muted">{{ n.reason|truncatechars:50 }}</div></span><span class="font-monospace">AED {{ n.total_amount_aed|floatformat:2|intcomma }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    <a href="{% url 'billing:statement' invoice.client.pk %}" class="btn btn-sm btn-light border w-100 mb-4"><i class="fa-solid fa-scroll me-1"></i>Client statement of account</a>
+    {% if access.cancel_invoices and not invoice.is_locked %}
+      <div class="card border-danger border-opacity-25 shadow-sm rounded-4">
+        <div class="card-body p-4">
+          <h6 class="fw-bold text-danger">Cancel invoice</h6>
+          <p class="small text-muted">The number stays in the sequence and the invoice remains on record.</p>
+          <form method="post" action="{% url 'billing:invoice_cancel' invoice.pk %}" data-confirm="Cancel invoice {{ invoice.invoice_number }}?">
+            {% csrf_token %}
+            {{ cancel_form.reason }}
+            <button class="btn btn-sm btn-outline-danger mt-2">Cancel invoice</button>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

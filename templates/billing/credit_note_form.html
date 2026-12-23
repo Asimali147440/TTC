@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Credit note for {{ invoice.invoice_number }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+    <a href="{% url 'billing:invoice_detail' invoice.pk %}" class="small text-decoration-none"><i class="fa-solid fa-arrow-left me-1"></i>{{ invoice.invoice_number }}</a>
+    <h4 class="fw-bold mt-1 mb-1">Issue a tax credit note</h4>
+    <p class="text-muted small">Against <span class="font-monospace">{{ invoice.invoice_number }}</span> for {{ invoice.client.legal_name }}, issued {{ invoice.date|date:"d M Y" }} (total AED {{ invoice.total_amount_aed|floatformat:2|intcomma }}). A credit note gets its own number and cannot be edited or deleted once issued.</p>
+
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4">
+        <form method="post" novalidate data-confirm="Issue this credit note? It cannot be edited afterwards.">
+          {% csrf_token %}
+          {% if form.errors or formset.non_form_errors %}
+            <div class="alert alert-danger small py-2">
+              <ul class="mb-0">{% for e in formset.non_form_errors %}<li>{{ e }}</li>{% endfor %}{% for field in form %}{% for e in field.errors %}<li>{{ field.label }}: {{ e }}</li>{% endfor %}{% endfor %}</ul>
+            </div>
+          {% endif %}
+          <div class="row g-3">
+            <div class="col-md-3"><label class="form-label small fw-semibold" for="id_date">Date *</label>{{ form.date }}</div>
+            <div class="col-md-9"><label class="form-label small fw-semibold" for="id_reason">Reason (printed) *</label>{{ form.reason }}</div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-end mt-4 mb-2">
+            <h6 class="fw-bold text-primary mb-0">Amounts to credit (excluding VAT)</h6>
+            <a href="?full=1" class="small">Credit everything still open</a>
+          </div>
+          <div class="small text-muted mb-2">Still available to credit: {% for label, amount in available %}{{ label }} AED {{ amount|floatformat:2|intcomma }}{% if not forloop.last %} · {% endif %}{% endfor %}</div>
+          {{ formset.management_form }}
+          <div class="table-responsive">
+            <table class="table align-middle" id="invoiceLines">
+              <thead class="table-light small"><tr><th style="width:45%">Description</th><th style="width:20%">VAT</th><th style="width:20%">Net amount (AED)</th><th class="text-end">With VAT</th><th></th></tr></thead>
+              <tbody>
+                {% for line in formset %}
+                  <tr class="invoice-line">
+                    <td>{{ line.id }}{{ line.description }}{% for e in line.description.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</td>
+                    <td>{{ line.vat_category }}</td>
+                    <td>{{ line.net_amount_aed }}{% for e in line.net_amount_aed.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</td>
+                    <td class="text-end font-monospace" data-line-total>0.00</td>
+                    <td></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <template id="emptyLine">
+            <tr class="invoice-line">
+              <td>{{ formset.empty_form.id }}{{ formset.empty_form.description }}</td>
+              <td>{{ formset.empty_form.vat_category }}</td>
+              <td>{{ formset.empty_form.net_amount_aed }}</td>
+              <td class="text-end font-monospace" data-line-total>0.00</td>
+              <td></td>
+            </tr>
+          </template>
+          <button type="button" class="btn btn-sm btn-outline-primary" data-action="add-invoice-line"><i class="fa-solid fa-plus me-1"></i>Add line</button>
+          <div class="row justify-content-end mt-3">
+            <div class="col-md-5">
+              <div class="p-3 bg-light rounded-3 border font-monospace small">
+                <div class="d-flex justify-content-between"><span>Net</span><span>AED <span data-invoice-subtotal>0.00</span></span></div>
+                <div class="d-flex justify-content-between"><span>VAT</span><span>AED <span data-invoice-vat>0.00</span></span></div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between fw-bold"><span>Total credit</span><span>AED <span data-invoice-total>0.00</span></span></div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-top d-flex justify-content-between">
+            <a href="{% url 'billing:invoice_detail' invoice.pk %}" class="btn btn-outline-secondary">Cancel</a>
+            <button class="btn btn-primary px-4">Issue credit note</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

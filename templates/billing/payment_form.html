@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Record Payment Receipt{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white border-bottom py-3">
+        <h5 class="mb-0 fw-bold text-dark">
+          <i class="fa-solid fa-money-bill-transfer text-success me-2"></i>Record Client Fee Payment (AED)
+        </h5>
+      </div>
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.errors %}
+            <div class="alert alert-danger py-2 small mb-4">
+              <strong>Please correct the following:</strong>
+              <ul class="mb-0 mt-1">
+                {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+                {% for field in form %}{% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Tax Invoice *</label>
+              {{ form.invoice }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Payment Amount (AED) *</label>
+              {{ form.amount_aed }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Payment Date *</label>
+              {{ form.payment_date }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Payment Method *</label>
+              {{ form.payment_method }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary">Transaction / Cheque Reference *</label>
+              {{ form.reference_number }}
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold text-secondary">Notes</label>
+              {{ form.notes }}
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center">
+            <a href="{% url 'billing:invoice_list' %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-success px-4 fw-semibold shadow-sm">
+              <i class="fa-solid fa-check me-1"></i> Record Receipt
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

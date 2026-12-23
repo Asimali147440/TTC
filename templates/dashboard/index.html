@@ -1,0 +1,304 @@
+{% extends 'base.html' %}
+{% load static humanize %}
+
+{% block title %}Executive Dashboard{% endblock %}
+
+{% block content %}
+<!-- Executive Welcome & Quick Action Header -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1 text-dark">Executive Compliance Dashboard</h4>
+    <p class="text-muted small mb-0">Federal Tax Authority (FTA) Operations, VAT 201 Deadlines, Corporate Tax Pipeline & Billings in AED</p>
+  </div>
+  <div class="d-flex gap-2">
+    {% if access.edit_clients %}
+    <a href="{% url 'clients:create' %}" class="btn btn-outline-primary d-flex align-items-center gap-1.5">
+      <i class="fa-solid fa-building-user"></i>
+      <span>Add UAE Client</span>
+    </a>
+    {% endif %}
+    {% if access.prepare_returns %}
+    <a href="{% url 'vat:create' %}" class="btn btn-primary d-flex align-items-center gap-1.5 shadow-sm">
+      <i class="fa-solid fa-plus"></i>
+      <span>Record VAT 201</span>
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- 4 Executive KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <span class="text-muted small text-uppercase fw-semibold">Active UAE Clients</span>
+          <h3 class="fw-bold text-dark mb-0 mt-1">{{ total_clients }}</h3>
+          <div class="small mt-1 text-muted">
+            <span class="badge bg-light text-dark border">{{ mainland_clients }} Mainland</span>
+            <span class="badge bg-light text-primary border">{{ freezone_clients }} Free Zone</span>
+          </div>
+        </div>
+        <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+          <i class="fa-solid fa-building"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <span class="text-muted small text-uppercase fw-semibold">Pending VAT 201</span>
+          <h3 class="fw-bold text-warning mb-0 mt-1">{{ pending_vat_count }}</h3>
+          <small class="text-warning fw-semibold mt-1 d-block"><i class="fa-regular fa-clock me-1"></i>{{ overdue_vat_count }} past the due date</small>
+        </div>
+        <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+          <i class="fa-solid fa-percent"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <span class="text-muted small text-uppercase fw-semibold">Corporate Tax (9% CT)</span>
+          <h3 class="fw-bold text-dark mb-0 mt-1">{{ pending_ct_count }}</h3>
+          <small class="text-purple fw-semibold mt-1 d-block" style="color: #7e22ce;"><i class="fa-solid fa-scale-balanced me-1"></i>{{ overdue_ct_count }} past the due date</small>
+        </div>
+        <div class="stat-icon bg-purple bg-opacity-10 text-purple" style="color: #7e22ce;">
+          <i class="fa-solid fa-scale-balanced"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <span class="text-muted small text-uppercase fw-semibold">Fee Receivables</span>
+          <h3 class="fw-bold text-dark mb-0 mt-1">AED {{ outstanding_aed|floatformat:2|intcomma }}</h3>
+          <small class="text-success fw-semibold mt-1 d-block"><i class="fa-solid fa-circle-check me-1"></i>AED {{ total_collected_aed|floatformat:2|intcomma }} collected</small>
+        </div>
+        <div class="stat-icon bg-success bg-opacity-10 text-success">
+          <i class="fa-solid fa-receipt"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- UAE Regulatory Advisory Banner -->
+<div class="card border-0 shadow-sm rounded-4 mb-4" style="background: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%); border: 1px solid #bae6fd !important;">
+  <div class="card-body p-3.5 d-flex align-items-center gap-3">
+    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; flex-shrink: 0;">
+      <i class="fa-solid fa-shield-halved fs-5"></i>
+    </div>
+    <div class="small">
+      <div class="fw-bold text-dark">Federal Tax Authority (FTA) Internal Consultancy Record-Keeping</div>
+      <div class="text-secondary">
+        All VAT 201 computations are based on <strong>Federal Decree-Law No. 8 of 2017</strong> (5% standard rate). Corporate Tax is computed under <strong>Federal Decree-Law No. 47 of 2022</strong> (0% up to AED 375,000, 9% above, with Small Business Relief up to AED 3,000,000). Official submissions must carry EmaraTax Application Reference Numbers (ARNs).
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- v3: my next 30 days -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-header bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-dark"><i class="fa-regular fa-calendar-check text-primary me-2"></i>My deadlines – next 30 days{% if my_overdue_count %} <span class="badge bg-danger ms-1">{{ my_overdue_count }} overdue</span>{% endif %}</h6>
+        <a href="{% url 'compliance:calendar' %}?mine=1" class="small">Full calendar</a>
+      </div>
+      <ul class="list-group list-group-flush small">
+        {% for d in my_deadlines %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span><a href="{{ d.url }}">{{ d.client.legal_name }}</a> · {{ d.title }}<div class="text-muted">{{ d.kind }}</div></span>
+            <span class="text-end text-nowrap {% if d.overdue %}text-danger fw-semibold{% elif d.urgency == 'warning' %}text-warning fw-semibold{% endif %}">{{ d.date|date:"d M" }}<div class="small">{% if d.overdue %}{{ d.days_left|cut:"-" }}d late{% else %}in {{ d.days_left }}d{% endif %}</div></span>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted py-4 text-center">Nothing due for your clients in the next 30 days.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-lg-4 d-flex flex-column gap-4">
+    <a href="{% url 'compliance:einvoicing' %}" class="card border-0 shadow-sm rounded-4 p-3 text-decoration-none text-dark">
+      <div class="d-flex justify-content-between"><span class="fw-bold small"><i class="fa-solid fa-network-wired text-primary me-2"></i>E-invoicing readiness</span><i class="fa-solid fa-chevron-right text-muted small"></i></div>
+      <div class="d-flex gap-3 mt-2 small">
+        <span class="{% if einvoicing_summary.overdue %}text-danger fw-semibold{% endif %}">{{ einvoicing_summary.overdue }} behind</span>
+        <span>{{ einvoicing_summary.unassessed }} not assessed</span>
+        <span class="text-success">{{ einvoicing_summary.live }} live</span>
+      </div>
+    </a>
+    {% if recurring_due %}
+    <a href="{% url 'billing:recurring_list' %}" class="card border-0 shadow-sm rounded-4 p-3 text-decoration-none text-dark border-start border-warning border-4">
+      <span class="fw-bold small"><i class="fa-solid fa-repeat text-warning me-2"></i>{{ recurring_due }} recurring invoice{{ recurring_due|pluralize }} due to issue</span>
+    </a>
+    {% endif %}
+    <a href="{% url 'billing:ageing' %}" class="card border-0 shadow-sm rounded-4 p-3 text-decoration-none text-dark">
+      <span class="fw-bold small"><i class="fa-solid fa-hourglass-half text-secondary me-2"></i>Receivables ageing</span>
+      <div class="small text-muted mt-1">Who owes what, and for how long</div>
+    </a>
+  </div>
+</div>
+
+<!-- 2-Column Compliance Grid -->
+<div class="row g-4 mb-4">
+  <!-- VAT 201 Worklist -->
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-header bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-percent text-primary me-2"></i>Upcoming VAT 201 Filings</h6>
+        <a href="{% url 'vat:dashboard' %}" class="small text-primary text-decoration-none fw-semibold">View All →</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Period</th>
+              <th>Due Date</th>
+              <th>Net Due</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in upcoming_vat_returns %}
+              <tr>
+                <td class="fw-semibold text-dark"><a href="{% url 'vat:detail' v.pk %}" class="text-dark">{{ v.client.legal_name }}</a></td>
+                <td class="text-muted">{{ v.tax_period }}</td>
+                <td class="{% if v.due_date < today %}text-danger fw-semibold{% endif %}">{{ v.due_date|date:"d M Y" }}{% if v.due_date < today %} · overdue{% endif %}</td>
+                <td class="font-monospace fw-bold">AED {{ v.net_vat_due_aed|floatformat:2|intcomma }}</td>
+                <td>
+                  <span class="badge {% if v.status == 'Filed (EmaraTax)' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                    {{ v.status }}
+                  </span>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5" class="text-center py-3 text-muted">No pending VAT 201 returns.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Corporate Tax Worklist -->
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-header bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-scale-balanced text-purple me-2" style="color: #7e22ce;"></i>Corporate Tax (9% CT) Pipeline</h6>
+        <a href="{% url 'corporatetax:dashboard' %}" class="small text-primary text-decoration-none fw-semibold">View All →</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Financial Year</th>
+              <th>Deadline</th>
+              <th>CT Liability</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ct in upcoming_ct_filings %}
+              <tr>
+                <td class="fw-semibold text-dark">{{ ct.client.legal_name }}</td>
+                <td class="text-muted">{{ ct.financial_year_label }}</td>
+                <td>{{ ct.statutory_due_date|date:"d M Y" }}</td>
+                <td class="font-monospace fw-bold">AED {{ ct.tax_liability_aed|floatformat:2|intcomma }}</td>
+                <td>
+                  <span class="badge {% if ct.status == 'Filed & Paid' %}bg-success{% else %}bg-secondary{% endif %}">
+                    {{ ct.status }}
+                  </span>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5" class="text-center py-3 text-muted">No upcoming Corporate Tax filings.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Row: Recent Invoices & Audit Feed -->
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-header bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-file-invoice text-success me-2"></i>Recent Tax Invoices (AED)</h6>
+        <a href="{% url 'billing:invoice_list' %}" class="small text-primary text-decoration-none fw-semibold">View All →</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead>
+            <tr>
+              <th>Invoice #</th>
+              <th>Client</th>
+              <th>Date</th>
+              <th>Total (AED)</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for inv in recent_invoices %}
+              <tr>
+                <td class="font-monospace fw-bold text-primary">{{ inv.invoice_number }}</td>
+                <td>{{ inv.client.legal_name }}</td>
+                <td>{{ inv.date|date:"d M Y" }}</td>
+                <td class="font-monospace fw-bold">AED {{ inv.total_amount_aed|floatformat:2|intcomma }}</td>
+                <td>
+                  <span class="badge {% if inv.display_status == 'Paid' %}bg-success{% elif inv.display_status == 'Overdue' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                    {{ inv.display_status }}
+                  </span>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5" class="text-center py-3 text-muted">No recent tax invoices issued.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-header bg-white border-bottom p-3">
+        <h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-clock-rotate-left text-secondary me-2"></i>Security & Compliance Audit Feed</h6>
+      </div>
+      <div class="card-body p-3">
+        <ul class="list-unstyled mb-0 small">
+          {% for log in recent_audit_logs %}
+            <li class="pb-2.5 mb-2.5 border-bottom border-light">
+              <div class="d-flex justify-content-between">
+                <span class="fw-semibold text-dark">{{ log.username|default:"System" }}</span>
+                <span class="text-muted" style="font-size: 0.7rem;">{{ log.created_at|naturaltime }}</span>
+              </div>
+              <div class="text-secondary mt-0.5">{{ log.description }}</div>
+            </li>
+          {% empty %}
+            <li class="text-muted text-center py-3">No recent compliance events logged.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

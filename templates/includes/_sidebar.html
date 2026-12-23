@@ -1,0 +1,88 @@
+{% with url_name=request.resolver_match.url_name ns=request.resolver_match.namespace %}
+<nav id="sidebar-wrapper" class="no-print">
+  <div class="sidebar-brand">
+    <div class="brand-logo-icon"><i class="fa-solid fa-landmark"></i></div>
+    <div>
+      <div class="fw-bold text-white fs-5 lh-1">Trackwise</div>
+      <small class="text-info text-uppercase fw-semibold" style="font-size: 0.65rem; letter-spacing: 0.05em;">UAE Tax Consultant</small>
+    </div>
+  </div>
+
+  <div class="py-3">
+    <div class="sidebar-heading">Executive</div>
+    <a href="{% url 'reports:dashboard' %}" class="nav-link-custom {% if ns == 'reports' and url_name == 'dashboard' %}active{% endif %}">
+      <i class="fa-solid fa-chart-pie"></i><span>Dashboard</span>
+    </a>
+    <a href="{% url 'clients:list' %}" class="nav-link-custom {% if ns == 'clients' %}active{% endif %}">
+      <i class="fa-solid fa-building-user"></i><span>Client Registry (KYC)</span>
+    </a>
+
+    <div class="sidebar-heading mt-2">FTA Compliance</div>
+    <a href="{% url 'compliance:calendar' %}" class="nav-link-custom {% if ns == 'compliance' and url_name == 'calendar' %}active{% endif %}">
+      <i class="fa-regular fa-calendar-days"></i><span>Compliance Calendar</span>
+    </a>
+    <a href="{% url 'vat:dashboard' %}" class="nav-link-custom {% if ns == 'vat' %}active{% endif %}">
+      <i class="fa-solid fa-percent"></i><span>VAT Returns (VAT 201)</span>
+    </a>
+    <a href="{% url 'corporatetax:dashboard' %}" class="nav-link-custom {% if ns == 'corporatetax' %}active{% endif %}">
+      <i class="fa-solid fa-scale-balanced"></i><span>Corporate Tax</span>
+    </a>
+    <a href="{% url 'compliance:einvoicing' %}" class="nav-link-custom {% if ns == 'compliance' and url_name == 'einvoicing' %}active{% endif %}">
+      <i class="fa-solid fa-network-wired"></i><span>E-invoicing Readiness</span>
+    </a>
+
+    <div class="sidebar-heading mt-2">Billing &amp; Records</div>
+    <a href="{% url 'billing:invoice_list' %}" class="nav-link-custom {% if ns == 'billing' and 'invoice' in url_name or ns == 'billing' and 'payment' in url_name %}active{% endif %}">
+      <i class="fa-solid fa-file-invoice"></i><span>Tax Invoices (AED)</span>
+    </a>
+    <a href="{% url 'billing:credit_note_list' %}" class="nav-link-custom {% if ns == 'billing' and 'credit_note' in url_name %}active{% endif %}">
+      <i class="fa-solid fa-rotate-left"></i><span>Credit Notes</span>
+    </a>
+    <a href="{% url 'billing:recurring_list' %}" class="nav-link-custom {% if ns == 'billing' and 'recurring' in url_name %}active{% endif %}">
+      <i class="fa-solid fa-repeat"></i><span>Recurring Invoices</span>
+    </a>
+    <a href="{% url 'billing:ageing' %}" class="nav-link-custom {% if ns == 'billing' and url_name == 'ageing' or ns == 'billing' and url_name == 'statement' %}active{% endif %}">
+      <i class="fa-solid fa-hourglass-half"></i><span>Receivables Ageing</span>
+    </a>
+    <a href="{% url 'documents:list' %}" class="nav-link-custom {% if ns == 'documents' %}active{% endif %}">
+      <i class="fa-solid fa-folder-closed"></i><span>Document Vault</span>
+    </a>
+    <a href="{% url 'reports:summary' %}" class="nav-link-custom {% if ns == 'reports' and url_name != 'dashboard' %}active{% endif %}">
+      <i class="fa-solid fa-file-lines"></i><span>Reports</span>
+    </a>
+
+    {% if access.manage_users %}
+      <div class="sidebar-heading mt-2">System Admin</div>
+      <a href="{% url 'accounts:user_list' %}" class="nav-link-custom {% if ns == 'accounts' and 'user' in url_name %}active{% endif %}">
+        <i class="fa-solid fa-user-shield"></i><span>Staff &amp; Permissions</span>
+      </a>
+      <a href="{% url 'accounts:audit_logs' %}" class="nav-link-custom {% if url_name == 'audit_logs' %}active{% endif %}">
+        <i class="fa-solid fa-clipboard-list"></i><span>Audit Log</span>
+      </a>
+      {% if user.is_staff %}
+        <a href="{% url 'admin:index' %}" class="nav-link-custom" rel="noopener">
+          <i class="fa-solid fa-sliders"></i><span>Django Admin</span>
+        </a>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  <div class="sidebar-user mt-auto p-3 border-top border-secondary border-opacity-25">
+    <div class="d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2 overflow-hidden">
+        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 36px; height: 36px; flex-shrink: 0;">
+          {{ user.first_name|default:user.username|make_list|first|upper }}
+        </div>
+        <div class="text-truncate">
+          <div class="text-white small fw-semibold text-truncate">{{ user.get_full_name|default:user.username }}</div>
+          <span class="badge bg-secondary text-uppercase" style="font-size: 0.6rem;">{{ user.get_role_display }}</span>
+        </div>
+      </div>
+      <form action="{% url 'accounts:logout' %}" method="post" class="m-0 p-0">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-light border-0" title="Sign out"><i class="fa-solid fa-right-from-bracket"></i></button>
+      </form>
+    </div>
+  </div>
+</nav>
+{% endwith %}

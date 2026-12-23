@@ -1,0 +1,12 @@
+# HTTPS certificate from Let's Encrypt, renewed automatically.
+{$DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 256MB   # the one-time data import page accepts up to IMPORT_MAX_MB (200)
+	}
+	reverse_proxy web:8000
+	log {
+		output stdout
+		format console
+	}
+}

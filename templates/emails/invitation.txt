@@ -1,0 +1,15 @@
+{% autoescape off %}Hello {{ user.first_name|default:user.username }},
+
+{{ invited_by.get_full_name|default:invited_by.username }} has created your account on the {{ firm }} tax practice system.
+
+Your username: {{ user.username }}
+
+Choose your password here (the link works once and expires in 3 days):
+{{ link }}
+
+Then sign in at {{ login_url }}
+{% if user.role == "ADMIN" or user.role == "TAX_PARTNER" %}
+At your first sign-in you will set up an authenticator app (Microsoft Authenticator, Google Authenticator or 1Password) on your phone.
+{% endif %}
+If you were not expecting this email, ignore it.
+{% endautoescape %}

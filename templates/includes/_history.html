@@ -1,0 +1,21 @@
+{% if history_rows %}
+<div class="card border-0 shadow-sm rounded-4 mt-4">
+  <div class="card-header bg-white py-3"><h6 class="mb-0 fw-bold"><i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Change history</h6></div>
+  <ul class="list-group list-group-flush small">
+    {% for record, changes in history_rows %}
+      <li class="list-group-item">
+        <div class="d-flex justify-content-between">
+          <span><strong>{% firstof record.history_user.get_full_name record.history_user.username "System" %}</strong>
+            {% if record.history_type == '+' %}created this{% elif record.history_type == '-' %}deleted this{% else %}changed{% endif %}</span>
+          <span class="text-muted">{{ record.history_date|date:"d M Y H:i" }}</span>
+        </div>
+        {% if changes %}
+          <ul class="mb-0 mt-1 ps-3 text-secondary">
+            {% for label, old, new in changes %}<li>{{ label }}: <span class="text-decoration-line-through">{{ old }}</span> → <span class="text-dark">{{ new }}</span></li>{% endfor %}
+          </ul>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}

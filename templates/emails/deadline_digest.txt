@@ -1,0 +1,15 @@
+{% autoescape off %}Good morning {{ user.first_name|default:user.username }},
+{% if overdue %}
+OVERDUE ({{ overdue|length }})
+{% for d in overdue %}- {{ d.date|date:"d M Y" }} · {{ d.client.legal_name }} · {{ d.title }}{% if d.penalty %} · estimated penalty so far AED {{ d.penalty|floatformat:2 }}{% endif %}
+  {{ site }}{{ d.url }}
+{% endfor %}{% endif %}
+DUE IN THE NEXT {{ days }} DAYS
+{% for d in items %}{% if not d.overdue %}- {{ d.date|date:"D d M" }} ({{ d.days_left }} day{{ d.days_left|pluralize }}) · {{ d.client.legal_name }} · {{ d.title }}
+  {{ site }}{{ d.url }}
+{% endif %}{% empty %}- Nothing due.
+{% endfor %}
+Full calendar: {{ calendar_url }}
+
+Penalty figures are estimates. You can turn these emails off on your profile page.
+{% endautoescape %}

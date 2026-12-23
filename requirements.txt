@@ -1,0 +1,32 @@
+# Trackwise Tax Consultant UAE - runtime dependencies
+# Supported Python: 3.11, 3.12, 3.13
+# Check for known vulnerabilities with:  pip-audit -r requirements.txt
+
+# Web framework (5.2 is the current LTS, supported to April 2028)
+Django==5.2.20
+
+# PostgreSQL driver (psycopg 3; psycopg2 is no longer needed)
+psycopg[binary]==3.3.10
+
+# Configuration from .env
+python-dotenv==1.2.4
+
+# Image handling (profile avatars)
+Pillow==13.0.0
+
+# Static files in production
+whitenoise==6.12.0
+
+# Production WSGI server
+gunicorn==27.0.1
+
+# Security
+django-axes==9.1.0        # login lockout after repeated failures
+django-otp==1.8.1         # two-factor authentication (authenticator apps + backup codes)
+qrcode==8.3.1             # QR code for authenticator set-up (pure Python SVG)
+
+# Version 3
+django-simple-history==3.13.0   # field-by-field change history on key records
+openpyxl==3.1.5                  # read Excel sales/purchase registers for VAT import
+supabase==2.34.3                 # Supabase client: private document storage (SUPABASE_SECRET_KEY)
+sentry-sdk==3.1.0                # optional error monitoring (only active when SENTRY_DSN is set)

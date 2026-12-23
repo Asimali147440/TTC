@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="{% static 'icons/favicon-32.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'icons/apple-touch-icon.png' %}">
+  <link rel="manifest" href="{% url 'web_manifest' %}">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Trackwise">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>{% block title %}Dashboard{% endblock %} – {{ FIRM_DISPLAY_NAME }}</title>
+  <meta name="description" content="UAE VAT and Corporate Tax practice management">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  {% if user.is_authenticated %}
+    {% include 'includes/_sidebar.html' %}
+    <div id="content-wrapper">
+      {% include 'includes/_navbar.html' %}
+      <main class="container-fluid p-4">
+        {% if access.manage_users and not FIRM_PROFILE_COMPLETE %}
+          <div class="alert alert-warning small no-print">
+            <i class="fa-solid fa-triangle-exclamation me-1"></i>
+            Firm details are incomplete. Set <code>FIRM_NAME</code>, <code>FIRM_ADDRESS</code> and a valid 15-digit
+            <code>FIRM_TRN</code> in your environment before printing tax invoices.
+          </div>
+        {% endif %}
+        {% include 'includes/_messages.html' %}
+        {% block content %}{% endblock %}
+      </main>
+      <footer class="mt-auto py-3 px-4 border-top bg-white text-muted small no-print">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>&copy; {% now "Y" %} <strong>{{ FIRM_DISPLAY_NAME }}</strong>. Internal system – authorised staff only.</div>
+          <span class="badge bg-light text-secondary border">v{{ APP_VERSION }}</span>
+        </div>
+      </footer>
+    </div>
+  {% else %}
+    <main class="container-fluid min-vh-100 d-flex align-items-center justify-content-center bg-light">
+      {% include 'includes/_messages.html' %}
+      {% block unauthenticated_content %}{% endblock %}
+    </main>
+  {% endif %}
+  <script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'js/app.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

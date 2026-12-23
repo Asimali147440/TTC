@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Staff &amp; permissions{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="fw-bold mb-1">Staff &amp; permissions</h4>
+    <p class="text-muted small mb-0">Accounts are deactivated, never deleted, so the audit trail keeps its owner.</p>
+  </div>
+  <a href="{% url 'accounts:user_create' %}" class="btn btn-primary"><i class="fa-solid fa-user-plus me-1"></i> Invite staff</a>
+  {% if show_import %}<a href="{% url 'system_import' %}" class="btn btn-outline-secondary ms-2"><i class="fa-solid fa-file-import me-1"></i> Move data from the PC version</a>{% endif %}
+</div>
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light small text-uppercase text-secondary">
+        <tr><th>Name</th><th>Username</th><th>Role</th><th>Two-factor</th><th>Last sign-in</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for u in users_list %}
+          <tr class="{% if not u.is_active %}text-muted{% endif %}">
+            <td class="fw-semibold">{{ u.get_full_name|default:"—" }}</td>
+            <td class="font-monospace small">{{ u.username }}</td>
+            <td><span class="badge bg-light text-dark border">{{ u.get_role_display }}</span></td>
+            <td>{% if u.pk in two_factor_ids %}<span class="badge bg-success">On</span>{% else %}<span class="badge bg-secondary">Off</span>{% endif %}</td>
+            <td class="small">{{ u.last_login|date:"d M Y H:i"|default:"Never" }}</td>
+            <td>{% if u.is_active %}<span class="badge bg-success-subtle text-success">Active</span>{% else %}<span class="badge bg-danger-subtle text-danger">Deactivated</span>{% endif %}</td>
+            <td class="text-end"><a href="{% url 'accounts:user_edit' u.pk %}" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-pen-to-square"></i></a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'includes/_pagination.html' %}
+{% endblock %}

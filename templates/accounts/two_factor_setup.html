@@ -1,0 +1,33 @@
+{% extends 'base_bare.html' %}
+{% block title %}Set up two-factor authentication{% endblock %}
+{% block bare_content %}
+<div class="card border-0 shadow rounded-4 w-100" style="max-width: 560px;">
+  <div class="card-body p-4 p-md-5">
+    <h4 class="fw-bold mb-1"><i class="fa-solid fa-shield-halved text-primary me-2"></i>Set up two-factor authentication</h4>
+    <p class="text-muted small">
+      {% if required %}Your role requires a second sign-in step.{% else %}Protect your account with a second sign-in step.{% endif %}
+      You will need an authenticator app such as Microsoft Authenticator, Google Authenticator or 1Password.
+    </p>
+    <ol class="small ps-3">
+      <li class="mb-2">In the app, add an account and scan this code:</li>
+    </ol>
+    <div class="text-center mb-3">
+      <img src="{{ qr_code }}" alt="QR code for your authenticator app" width="200" height="200" class="border rounded p-2 bg-white">
+      <div class="small text-muted mt-2">Can't scan? Enter this key: <code class="user-select-all">{{ secret }}</code></div>
+    </div>
+    <ol class="small ps-3" start="2">
+      <li>Type the 6-digit code the app shows:</li>
+    </ol>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {{ form.otp_token }}
+      {% for error in form.otp_token.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+      <button type="submit" class="btn btn-primary w-100 mt-3">Confirm and turn on</button>
+    </form>
+    <form action="{% url 'accounts:logout' %}" method="post" class="text-center mt-3">
+      {% csrf_token %}<button type="submit" class="btn btn-link btn-sm text-muted">Sign out</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

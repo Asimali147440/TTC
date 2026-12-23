@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% load static humanize %}
+
+{% block title %}Reports & Compliance Analytics{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1 text-dark">FTA Reports & Compliance Analytics</h4>
+    <p class="text-muted small mb-0">Export official audit rosters, VAT 201 summaries, and client registries</p>
+  </div>
+  {% if access.export_data %}
+  <div class="d-flex gap-2">
+    <a href="{% url 'reports:export_clients_csv' %}" class="btn btn-outline-primary d-flex align-items-center gap-1.5 shadow-sm">
+      <i class="fa-solid fa-file-csv"></i>
+      <span>Export Clients (CSV)</span>
+    </a>
+    <a href="{% url 'reports:export_vat_csv' %}" class="btn btn-primary d-flex align-items-center gap-1.5 shadow-sm">
+      <i class="fa-solid fa-file-csv"></i>
+      <span>Export VAT 201 (CSV)</span>
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Clients by Jurisdiction -->
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-header bg-white border-bottom p-3">
+        <h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-chart-pie text-primary me-2"></i>Clients by UAE Jurisdiction</h6>
+      </div>
+      <div class="card-body p-4">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead>
+            <tr>
+              <th>Jurisdiction</th>
+              <th class="text-end">Client Count</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in clients_by_jurisdiction %}
+              <tr>
+                <td class="fw-semibold">{{ item.jurisdiction }}</td>
+                <td class="text-end font-monospace fw-bold">{{ item.total }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="2" class="text-center text-muted">No data available.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clients by Emirate -->
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-header bg-white border-bottom p-3">
+        <h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-map-location-dot text-success me-2"></i>Clients by Emirate</h6>
+      </div>
+      <div class="card-body p-4">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead>
+            <tr>
+              <th>Emirate</th>
+              <th class="text-end">Client Count</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in clients_by_emirate %}
+              <tr>
+                <td class="fw-semibold">{{ item.emirate }}</td>
+                <td class="text-end font-monospace fw-bold">{{ item.total }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="2" class="text-center text-muted">No data available.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

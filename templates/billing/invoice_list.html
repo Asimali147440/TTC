@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% load static humanize %}
+
+{% block title %}Tax Invoices{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1 text-dark">UAE Tax Invoices (فاتورة ضريبية)</h4>
+    <p class="text-muted small mb-0">Article 59 of UAE VAT Executive Regulations: 5% VAT calculations, TRN references, and fee ledgers</p>
+  </div>
+  <div class="d-flex gap-2">
+    {% if access.manage_billing %}
+    <a href="{% url 'billing:payment_record' %}" class="btn btn-outline-success d-flex align-items-center gap-1.5">
+      <i class="fa-solid fa-money-bill-transfer"></i>
+      <span>Record Payment</span>
+    </a>
+    <a href="{% url 'billing:invoice_create' %}" class="btn btn-primary d-flex align-items-center gap-1.5 shadow-sm">
+      <i class="fa-solid fa-plus"></i>
+      <span>Create Tax Invoice</span>
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small text-uppercase fw-semibold">Total Invoiced (AED)</span>
+          <h3 class="fw-bold text-dark mb-0 mt-1">AED {{ total_invoiced_aed|floatformat:2|intcomma }}</h3>
+          <small class="text-muted">Including VAT, less credit notes</small>
+        </div>
+        <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+          <i class="fa-solid fa-file-invoice"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small text-uppercase fw-semibold">Total Collected</span>
+          <h3 class="fw-bold text-success mb-0 mt-1">AED {{ total_paid_aed|floatformat:2|intcomma }}</h3>
+          <small class="text-success fw-semibold"><i class="fa-solid fa-circle-check"></i> Recorded payments</small>
+        </div>
+        <div class="stat-icon bg-success bg-opacity-10 text-success">
+          <i class="fa-solid fa-vault"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small text-uppercase fw-semibold">Outstanding Balance</span>
+          <h3 class="fw-bold text-danger mb-0 mt-1">AED {{ outstanding_aed|floatformat:2|intcomma }}</h3>
+          <a href="{% url 'billing:ageing' %}" class="small">See ageing by client</a>
+        </div>
+        <div class="stat-icon bg-danger bg-opacity-10 text-danger">
+          <i class="fa-solid fa-receipt"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Invoices Table -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 table-trackwise">
+      <thead>
+        <tr>
+          <th>Invoice #</th>
+          <th>Client Legal Name & TRN</th>
+          <th>Issue Date</th>
+          <th>Due Date</th>
+          <th>Subtotal (AED)</th>
+          <th>5% VAT</th>
+          <th>Total Amount (AED)</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in invoices %}
+          <tr>
+            <td class="font-monospace fw-bold"><a href="{% url 'billing:invoice_detail' inv.pk %}">{{ inv.invoice_number }}</a></td>
+            <td>
+              <div class="fw-bold text-dark">{{ inv.client.legal_name }}</div>
+              {% if inv.client.has_valid_trn %}<small class="font-monospace text-muted">TRN: {{ inv.client.trn }}</small>{% endif %}
+            </td>
+            <td class="small text-secondary">{{ inv.date|date:"d M Y" }}</td>
+            <td class="small text-secondary">{{ inv.due_date|date:"d M Y" }}</td>
+            <td class="font-monospace small">AED {{ inv.subtotal_aed|floatformat:2|intcomma }}</td>
+            <td class="font-monospace small fw-semibold text-secondary">AED {{ inv.vat_amount_aed|floatformat:2|intcomma }}</td>
+            <td class="font-monospace fw-bold text-dark">AED {{ inv.total_amount_aed|floatformat:2|intcomma }}</td>
+            <td>
+              {% with st=inv.display_status %}{% if st == 'Paid' %}
+                <span class="badge-status status-completed"><i class="fa-solid fa-circle-check"></i> Paid</span>
+              {% elif st == 'Partially Paid' %}
+                <span class="badge-status status-pending">Partially Paid</span>
+              {% elif st == 'Overdue' %}
+                <span class="badge-status status-overdue"><i class="fa-solid fa-triangle-exclamation"></i> Overdue</span>
+              {% elif st == 'Credited' %}
+                <span class="badge-status status-draft"><i class="fa-solid fa-rotate-left"></i> Credited</span>
+              {% else %}
+                <span class="badge-status status-draft">{{ st }}</span>
+              {% endif %}{% endwith %}
+            </td>
+            <td class="text-end">
+              <a href="{% url 'billing:invoice_print' inv.pk %}" class="btn btn-sm btn-outline-primary" title="Print Tax Invoice">
+                <i class="fa-solid fa-print"></i>
+              </a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="9" class="text-center py-5 text-muted">
+              No tax invoices generated yet.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'includes/_pagination.html' with extra_query=request.GET.urlencode %}
+{% endblock %}

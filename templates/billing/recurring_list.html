@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Recurring invoices{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div><h4 class="fw-bold mb-1">Recurring invoices</h4>
+    <p class="text-muted small mb-0">Retainers and fixed fees. Invoices are issued automatically each morning when the hosting scheduler runs, or right away with the button.</p></div>
+  {% if access.manage_billing %}
+    <div class="d-flex gap-2">
+      {% if due_count %}
+        <form method="post" action="{% url 'billing:recurring_issue' %}" data-confirm="Issue {{ due_count }} due invoice(s) now?">{% csrf_token %}
+          <button class="btn btn-success"><i class="fa-solid fa-paper-plane me-1"></i>Issue {{ due_count }} due now</button></form>
+      {% endif %}
+      <a href="{% url 'billing:recurring_create' %}" class="btn btn-primary"><i class="fa-solid fa-plus me-1"></i>New</a>
+    </div>
+  {% endif %}
+</div>
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 small">
+      <thead class="table-light"><tr><th>Name</th><th>Client</th><th>Every</th><th>Next invoice</th><th class="text-end">Amount (AED)</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for t in templates %}
+          <tr>
+            <td class="fw-semibold">{{ t.name }}</td>
+            <td><a href="{% url 'clients:detail' t.client.pk %}">{{ t.client.legal_name }}</a></td>
+            <td>{{ t.get_frequency_display }}</td>
+            <td class="{% if t.is_due %}text-danger fw-semibold{% endif %}">{{ t.next_issue_date|date:"d M Y" }}{% if t.end_date %}<div class="text-muted">until {{ t.end_date|date:"d M Y" }}</div>{% endif %}</td>
+            <td class="text-end font-monospace">{{ t.amount_preview|floatformat:2|intcomma }}</td>
+            <td>{% if not t.active %}<span class="badge bg-secondary">Stopped</span>{% elif t.is_due %}<span class="badge bg-warning text-dark">Due</span>{% else %}<span class="badge bg-success">Scheduled</span>{% endif %}</td>
+            <td class="text-end">{% if access.manage_billing %}<a href="{% url 'billing:recurring_update' t.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No recurring invoices yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

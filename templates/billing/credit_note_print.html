@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Tax Credit Note {{ note.number }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+      <a href="{% url 'billing:credit_note_detail' note.pk %}" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left me-1"></i> Back</a>
+      {% if firm_ready %}<button type="button" data-action="print" class="btn btn-primary shadow-sm"><i class="fa-solid fa-print me-1"></i> Print credit note</button>{% endif %}
+    </div>
+    {% if not firm_ready %}
+      <div class="alert alert-danger"><h6 class="fw-bold">This credit note cannot be printed yet</h6>
+        It must show the supplier's name, address and TRN. Ask your administrator to set <code>FIRM_NAME</code>, <code>FIRM_ADDRESS</code> and <code>FIRM_TRN</code>.</div>
+    {% else %}
+    <div class="card border-0 shadow rounded-4 p-5 bg-white">
+      <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
+        <div>
+          <h2 class="fw-bold text-dark mb-1 text-nowrap">TAX CREDIT NOTE</h2>
+          <div class="fs-5 fw-bold text-secondary" dir="rtl">إشعار دائن ضريبي</div>
+        </div>
+        <div class="text-end small">
+          <h5 class="fw-bold text-primary font-monospace mb-1">{{ note.number }}</h5>
+          <div class="text-muted">Date of issue: <strong class="text-dark">{{ note.date|date:"d F Y" }}</strong></div>
+          <div class="text-muted">Original tax invoice: <strong class="text-dark font-monospace">{{ note.invoice.invoice_number }}</strong></div>
+          <div class="text-muted">dated <strong class="text-dark">{{ note.invoice.date|date:"d F Y" }}</strong></div>
+        </div>
+      </div>
+      <div class="row g-4 mb-4">
+        <div class="col-6"><div class="p-3 bg-light rounded-3 border h-100">
+          <span class="small text-uppercase fw-bold text-secondary d-block mb-1">Supplier (المورّد)</span>
+          <h6 class="fw-bold mb-1">{{ FIRM_NAME }}</h6><div class="small text-muted mb-1">{{ FIRM_ADDRESS }}</div>
+          <div class="small font-monospace fw-bold text-primary">TRN: {{ FIRM_TRN }}</div>
+        </div></div>
+        <div class="col-6"><div class="p-3 bg-light rounded-3 border h-100">
+          <span class="small text-uppercase fw-bold text-secondary d-block mb-1">Recipient (العميل)</span>
+          <h6 class="fw-bold mb-1">{{ note.client.legal_name }}</h6><div class="small text-muted mb-1">{{ note.client.physical_address }}</div>
+          {% if note.client.is_vat_registered and note.client.has_valid_trn %}<div class="small font-monospace fw-bold text-primary">TRN: {{ note.client.trn }}</div>{% endif %}
+        </div></div>
+      </div>
+      <p class="small"><strong>Reason for the credit:</strong> {{ note.reason }}</p>
+      <table class="table table-bordered align-middle small mb-4">
+        <thead class="table-light text-uppercase text-secondary"><tr><th>Description</th><th class="text-center">VAT rate</th><th class="text-end">Amount credited excl. VAT (AED)</th><th class="text-end">VAT (AED)</th><th class="text-end">Total (AED)</th></tr></thead>
+        <tbody>{% for i in note.items.all %}<tr><td>{{ i.description }}</td><td class="text-center">{{ i.vat_rate_percent }}%</td><td class="text-end font-monospace">{{ i.net_amount_aed|floatformat:2|intcomma }}</td><td class="text-end font-monospace">{{ i.vat_amount_aed|floatformat:2|intcomma }}</td><td class="text-end font-monospace fw-bold">{{ i.net_amount_aed|add:i.vat_amount_aed|floatformat:2|intcomma }}</td></tr>{% endfor %}</tbody>
+      </table>
+      <div class="row justify-content-end mb-4">
+        <div class="col-md-7">
+          <div class="p-3 bg-light rounded-3 border font-monospace small">
+            <div class="d-flex justify-content-between text-secondary"><span>Original invoice value (incl. VAT):</span><span>AED {{ note.invoice.total_amount_aed|floatformat:2|intcomma }}</span></div>
+            <div class="d-flex justify-content-between text-secondary"><span>Credit excl. VAT:</span><span>AED {{ note.subtotal_aed|floatformat:2|intcomma }}</span></div>
+            <div class="d-flex justify-content-between text-secondary"><span>VAT credited:</span><span>AED {{ note.vat_amount_aed|floatformat:2|intcomma }}</span></div>
+            <hr class="my-2">
+            <div class="d-flex justify-content-between fw-bold"><span>Total credit:</span><span class="text-primary">AED {{ note.total_amount_aed|floatformat:2|intcomma }}</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="text-center pt-4 border-top text-muted small">All amounts in UAE Dirham (AED). {{ FIRM_NAME }}{% if FIRM_EMAIL %} · {{ FIRM_EMAIL }}{% endif %}</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

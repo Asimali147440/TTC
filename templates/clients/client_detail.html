@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+{% load static humanize %}
+
+{% block title %}{{ client.legal_name }} – Client Profile{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2">
+      <h4 class="fw-bold mb-0 text-dark">{{ client.legal_name }}</h4>
+      <span class="badge {% if client.status == 'Active' %}bg-success{% elif client.status == 'Under Audit' %}bg-danger{% else %}bg-secondary{% endif %}">
+        {{ client.status }}
+      </span>
+      {% if client.qualifying_free_zone_person %}
+        <span class="badge bg-purple text-purple border" style="background-color: #f3e8ff; color: #6b21a8; border-color: #d8b4fe;">
+          QFZP (0% CT)
+        </span>
+      {% endif %}
+    </div>
+    {% if client.arabic_name %}
+      <p class="text-muted small mb-0 mt-1 font-sans" dir="rtl">{{ client.arabic_name }}</p>
+    {% endif %}
+  </div>
+
+  <div class="d-flex gap-2">
+    {% if access.edit_clients %}
+    <a href="{% url 'clients:update' client.pk %}" class="btn btn-outline-secondary">
+      <i class="fa-solid fa-pen-to-square me-1"></i> Edit Profile
+    </a>
+    {% endif %}
+    <a href="{% url 'billing:statement' client.pk %}" class="btn btn-outline-secondary">
+      <i class="fa-solid fa-scroll me-1"></i> Statement
+    </a>
+    {% if access.manage_billing %}
+    <a href="{% url 'billing:invoice_create' %}?client={{ client.pk }}" class="btn btn-primary shadow-sm">
+      <i class="fa-solid fa-receipt me-1"></i> Issue Invoice
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Overview Cards -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-header bg-white border-bottom py-3">
+        <h6 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-certificate text-primary me-2"></i>FTA Tax Registrations</h6>
+      </div>
+      <div class="card-body p-4">
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">15-digit UAE TRN:</span>
+            {% if client.is_trn_pending or "Pending" in client.trn %}
+              <span class="badge bg-warning text-dark"><i class="fa-solid fa-clock-rotate-left me-1"></i>Pending FTA Issuance</span>
+            {% else %}
+              <span class="font-monospace fw-bold text-primary">{{ client.trn }}</span>
+            {% endif %}
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">Corporate Tax TRN:</span>
+            <span class="font-monospace fw-bold text-purple">{{ client.corporate_tax_trn|default:"Pending Registration" }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">VAT Status:</span>
+            <span class="fw-semibold {% if client.is_vat_registered %}text-success{% else %}text-muted{% endif %}">
+              {% if client.is_vat_registered %}Registered ({{ client.vat_filing_frequency|default:"Quarterly" }}){% else %}Not Registered{% endif %}
+            </span>
+          </li>
+          {% if client.vat_effective_date %}
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">VAT Effective Date:</span>
+            <span class="fw-semibold">{{ client.vat_effective_date|date:"d M Y" }}</span>
+          </li>
+          {% endif %}
+          {% if client.vat_first_due_date %}
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">Next VAT Due Date:</span>
+            <span class="fw-semibold text-danger">{{ client.vat_first_due_date|date:"d M Y" }}</span>
+          </li>
+          {% endif %}
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">Corporate Tax Regime:</span>
+            <span class="fw-semibold text-primary">
+              {% if client.is_corporate_tax_registered %}{{ client.ct_tax_rate|default:"Standard 9%" }}{% else %}Not Registered{% endif %}
+            </span>
+          </li>
+          {% if client.ct_statutory_due_date %}
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">CT Statutory Due Date:</span>
+            <span class="fw-semibold text-danger">{{ client.ct_statutory_due_date|date:"d M Y" }}</span>
+          </li>
+          {% endif %}
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">Financial Year End:</span>
+            <span class="fw-semibold">{{ client.fy_end_date }}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-header bg-white border-bottom py-3">
+        <h6 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-building-circle-check text-success me-2"></i>Commercial Licensing</h6>
+      </div>
+      <div class="card-body p-4">
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">Trade License #:</span>
+            <span class="font-monospace fw-bold text-dark">{{ client.trade_license_no }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">Licensing Authority:</span>
+            <span class="fw-semibold">{{ client.get_licensing_authority_display }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">Jurisdiction:</span>
+            <span class="fw-semibold">{{ client.get_jurisdiction_display }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">Emirate:</span>
+            <span class="fw-semibold">{{ client.get_emirate_display }}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-header bg-white border-bottom py-3">
+        <h6 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-address-book text-info me-2"></i>Contact & Assignment</h6>
+      </div>
+      <div class="card-body p-4">
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">Contact Person:</span>
+            <span class="fw-semibold">{{ client.contact_person }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">Phone Number:</span>
+            <span class="fw-semibold">{{ client.phone }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">Email:</span>
+            <span class="fw-semibold">{{ client.email }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">Assigned Consultant:</span>
+            <span class="fw-semibold text-primary">{{ client.assigned_consultant.get_full_name|default:"Unassigned" }}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 fw-bold"><i class="fa-regular fa-calendar-days text-primary me-2"></i>Coming up and overdue</h6>
+        <a href="{% url 'compliance:calendar' %}" class="small">Full calendar</a>
+      </div>
+      <ul class="list-group list-group-flush small">
+        {% for d in upcoming %}
+          <li class="list-group-item d-flex justify-content-between">
+            <span><a href="{{ d.url }}">{{ d.title }}</a><div class="text-muted">{{ d.kind }}</div></span>
+            <span class="text-end {% if d.overdue %}text-danger fw-semibold{% elif d.urgency == 'warning' %}text-warning{% endif %}">{{ d.date|date:"d M Y" }}<div class="small">{% if d.overdue %}{{ d.days_left|cut:"-" }} days late{% else %}in {{ d.days_left }} day{{ d.days_left|pluralize }}{% endif %}</div></span>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted">Nothing open in the next four months.{% if not client.vat_next_period_start and client.is_vat_registered %} Set “Next VAT period starts” on the profile so returns are created for you.{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-header bg-white py-3"><h6 class="mb-0 fw-bold"><i class="fa-solid fa-network-wired text-primary me-2"></i>E-invoicing</h6></div>
+      <div class="card-body small">
+        <span class="badge bg-{{ einvoicing.level }}{% if einvoicing.level == 'warning' or einvoicing.level == 'light' %} text-dark{% endif %} mb-2">{{ einvoicing.status|capfirst }}</span>
+        <div>{{ einvoicing.label }}</div>
+        {% if client.einvoicing_asp %}<div class="text-muted">ASP: {{ client.einvoicing_asp }}</div>{% endif %}
+        {% if einvoicing.next_action %}<div class="mt-2">{{ einvoicing.next_action }}{% if einvoicing.next_date %} by <strong>{{ einvoicing.next_date|date:"d M Y" }}</strong>{% endif %}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if client.vat_scope_of_work or client.ct_scope_of_work %}
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+  <div class="card-header bg-white border-bottom py-3">
+    <h6 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-list-check text-primary me-2"></i>Consultant Scope of Work & Compliance Action Plan</h6>
+  </div>
+  <div class="card-body p-4">
+    <div class="row g-4">
+      {% if client.vat_scope_of_work %}
+      <div class="col-md-6">
+        <div class="p-3 rounded-3 bg-light border border-info border-opacity-25 h-100">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="badge bg-info text-dark fw-bold">VAT 201 Action Plan</span>
+            <small class="text-muted fw-semibold">{{ client.vat_filing_frequency|default:"Quarterly" }} Filings</small>
+          </div>
+          <p class="small text-secondary mb-0" style="white-space: pre-line;">{{ client.vat_scope_of_work }}</p>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if client.ct_scope_of_work %}
+      <div class="col-md-6">
+        <div class="p-3 rounded-3 bg-light border border-purple border-opacity-25 h-100">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="badge bg-primary fw-bold">Corporate Tax Strategy</span>
+            <small class="text-muted fw-semibold">{{ client.ct_tax_rate|default:"Standard 9%" }}</small>
+          </div>
+          <p class="small text-secondary mb-0" style="white-space: pre-line;">{{ client.ct_scope_of_work }}</p>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="card-body p-4">
+    <h6 class="fw-bold text-dark mb-2"><i class="fa-solid fa-location-dot text-danger me-2"></i>Registered Premises Address</h6>
+    <p class="text-secondary small mb-0">{{ client.physical_address }}</p>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 mt-4">
+  <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+    <h6 class="mb-0 fw-bold"><i class="fa-solid fa-folder-tree text-primary me-2"></i>Statutory records</h6>
+    <span class="small text-muted">{{ records_summary.total_financial_records }} record{{ records_summary.total_financial_records|pluralize }} kept for this client</span>
+  </div>
+  <div class="card-body p-4">
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold small text-uppercase text-secondary mb-0">VAT returns</h6>
+          {% if access.prepare_returns %}<a href="{% url 'vat:create' %}?client={{ client.pk }}" class="btn btn-sm btn-outline-primary">Add</a>{% endif %}
+        </div>
+        <ul class="list-group list-group-flush small">
+          {% for r in vat_returns %}
+            <li class="list-group-item d-flex justify-content-between px-0"><a href="{% url 'vat:detail' r.pk %}">{{ r.tax_period }}</a><span>{{ r.status }} · AED {{ r.net_vat_due_aed|floatformat:2 }}</span></li>
+          {% empty %}<li class="list-group-item px-0 text-muted">None yet.</li>{% endfor %}
+        </ul>
+      </div>
+      <div class="col-lg-6">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold small text-uppercase text-secondary mb-0">Corporate Tax returns</h6>
+          {% if access.prepare_returns %}<a href="{% url 'corporatetax:create' %}?client={{ client.pk }}" class="btn btn-sm btn-outline-primary">Add</a>{% endif %}
+        </div>
+        <ul class="list-group list-group-flush small">
+          {% for f in ct_filings %}
+            <li class="list-group-item d-flex justify-content-between px-0"><a href="{% url 'corporatetax:detail' f.pk %}">{{ f.financial_year_label }}</a><span>{{ f.status }} · AED {{ f.tax_liability_aed|floatformat:2 }}</span></li>
+          {% empty %}<li class="list-group-item px-0 text-muted">None yet.</li>{% endfor %}
+        </ul>
+      </div>
+      <div class="col-lg-6">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold small text-uppercase text-secondary mb-0">Tax invoices</h6>
+          {% if access.manage_billing %}<a href="{% url 'billing:recurring_create' %}?client={{ client.pk }}" class="btn btn-sm btn-outline-primary">Set up recurring</a>{% endif %}
+        </div>
+        <ul class="list-group list-group-flush small">
+          {% for inv in invoices %}
+            <li class="list-group-item d-flex justify-content-between px-0"><a href="{% url 'billing:invoice_detail' inv.pk %}" class="font-monospace">{{ inv.invoice_number }}</a><span>{{ inv.display_status }} · AED {{ inv.total_amount_aed|floatformat:2 }}</span></li>
+          {% empty %}<li class="list-group-item px-0 text-muted">None yet.</li>{% endfor %}
+          {% for t in recurring %}
+            <li class="list-group-item d-flex justify-content-between px-0 text-muted"><span><i class="fa-solid fa-repeat me-1"></i>{{ t.name }}</span><span>next {{ t.next_issue_date|date:"d M Y" }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div class="col-lg-6">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold small text-uppercase text-secondary mb-0">Documents</h6>
+          <a href="{% url 'documents:list' %}?client={{ client.pk }}" class="btn btn-sm btn-outline-primary">Open vault</a>
+        </div>
+        <ul class="list-group list-group-flush small">
+          {% for d in documents %}
+            <li class="list-group-item d-flex justify-content-between px-0"><a href="{% url 'documents:download' d.pk %}">{{ d.title }}</a><span>{{ d.category }}</span></li>
+          {% empty %}<li class="list-group-item px-0 text-muted">None yet.</li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% include 'includes/_history.html' %}
+{% endblock %}

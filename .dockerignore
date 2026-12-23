@@ -1,0 +1,17 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+*.sqlite3
+media/
+staticfiles/
+backups/
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.bat
+# v3: never commit or bake in backups and data exports (confidential)
+trackwise-export-*.zip
+*.dump
